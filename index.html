@@ -11,7 +11,7 @@
     body { margin: 0; padding: 0; overflow: hidden; background: #0f0c29; color: #fff; font-family: sans-serif; }
     #menu, #game-container { position: fixed; inset: 0; display: flex; flex-direction: column; }
     #menu { align-items: center; justify-content: center; background: radial-gradient(circle, #302b63, #0f0c29); z-index: 10; padding: 16px; }
-    h1 { margin: 0 0 6px; font-size: 26px; text-transform: uppercase; color: #ffd700; text-shadow: 0 0 10px #ff00de; }
+    h1 { margin: 0 0 6px; font-size: 26px; text-transform: uppercase; color: #ffd700; text-shadow: 0 0 12px #ff00de; }
     .subtitle { margin-bottom: 16px; font-size: 13px; color: #ccc; }
     .roster { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 720px; }
     .card { background: rgba(255,255,255,0.08); border: 2px solid #555; border-radius: 12px; padding: 10px; width: 145px; text-align: center; cursor: pointer; }
@@ -19,33 +19,31 @@
     .card h3 { margin: 4px 0; font-size: 15px; }
     .card p { margin: 4px 0; font-size: 12px; color: #bbb; }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: bold; margin-top: 4px; color: #000; }
-    #hud { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: rgba(0,0,0,0.45); z-index: 5; }
+    #hud { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: rgba(0,0,0,0.55); z-index: 5; }
     .bar-wrap { width: 38%; }
     .name-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; margin-bottom: 3px; }
     .hp-bg { width: 100%; height: 12px; background: #333; border-radius: 6px; overflow: hidden; border: 1px solid #666; }
     .hp-fill { height: 100%; transition: width 0.15s; }
     .ult-bg { width: 100%; height: 5px; background: #222; border-radius: 4px; margin-top: 3px; overflow: hidden; }
     .ult-fill { height: 100%; background: #ffd700; transition: width 0.15s; }
-    #version-tag { font-size: 11px; color: #888; }
+    #version-tag { font-size: 11px; color: #ffd700; font-weight: bold; }
     canvas { flex: 1; width: 100%; height: 100%; display: block; }
     #controls { position: fixed; bottom: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
     .ctrl-group { display: flex; gap: 10px; pointer-events: auto; }
-    .btn { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.4); color: #fff; font-weight: bold; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+    .btn { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.45); color: #fff; font-weight: bold; font-size: 13px; display: flex; align-items: center; justify-content: center; }
     .btn:active, .btn.active { background: rgba(255,215,0,0.45); border-color: #ffd700; transform: scale(0.94); }
     .btn-ult { width: 68px; height: 68px; border-color: #ffd700; color: #ffd700; }
     #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
-    #overlay h2 { font-size: 30px; color: #ffd700; margin-bottom: 16px; }
+    #overlay h2 { font-size: 28px; color: #ffd700; margin-bottom: 16px; text-align: center; }
     .restart-btn { padding: 12px 26px; font-size: 15px; font-weight: bold; background: #ffd700; color: #000; border: none; border-radius: 8px; }
   </style>
 </head>
 <body>
-
 <div id="menu">
   <h1>JoJo Stand Fighter</h1>
-  <div class="subtitle">Выбери бойца (Версия 1.0)</div>
+  <div class="subtitle">Выбери бойца (Версия 1.1)</div>
   <div class="roster" id="roster"></div>
 </div>
-
 <div id="game-container" style="display:none;">
   <div id="hud">
     <div class="bar-wrap">
@@ -53,7 +51,7 @@
       <div class="hp-bg"><div class="hp-fill" id="p1-hp" style="width:100%;background:#00e676;"></div></div>
       <div class="ult-bg"><div class="ult-fill" id="p1-ult" style="width:0%;"></div></div>
     </div>
-    <div id="version-tag">v1.0</div>
+    <div id="version-tag">v1.1</div>
     <div class="bar-wrap">
       <div class="name-row"><span id="p2-hp-txt">100</span><span id="p2-name">CPU</span></div>
       <div class="hp-bg"><div class="hp-fill" id="p2-hp" style="width:100%;background:#ff1744;"></div></div>
@@ -74,46 +72,41 @@
     </div>
   </div>
 </div>
-
 <div id="overlay">
   <h2 id="result-text">ПОБЕДА!</h2>
   <button class="restart-btn" onclick="backToMenu()">В меню выбора</button>
 </div>
-
 <script>
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
 
 const CHARACTERS = [
-  { id: 'jotaro', name: 'Джотаро', stand: 'Star Platinum', color: '#9c27b0', standColor: '#e040fb', hp: 110, speed: 5.2, dmg: 10, range: 75, ultName: 'ORA ORA!', ultType: 'barrage' },
-  { id: 'dio', name: 'ДИО', stand: 'The World', color: '#ffd700', standColor: '#fff59d', hp: 110, speed: 5.4, dmg: 10, range: 75, ultName: 'ZA WARUDO!', ultType: 'timestop' },
-  { id: 'kakyoin', name: 'Какёин', stand: 'Hierophant Green', color: '#00c853', standColor: '#69f0ae', hp: 95, speed: 4.8, dmg: 8, range: 140, ultName: 'EMERALD SPLASH', ultType: 'projectile' },
-  { id: 'joseph', name: 'Джозеф', stand: 'Hermit Purple', color: '#8d6e63', standColor: '#ea80fc', hp: 105, speed: 5.6, dmg: 9, range: 115, ultName: 'HAMON OVERDRIVE', ultType: 'pull' }
+  { id: 'jotaro', name: 'Джотаро', stand: 'Star Platinum', color: '#4a148c', standColor: '#d500f9', hp: 110, speed: 5.2, dmg: 10, range: 80, ultName: 'ORA ORA!', ultType: 'barrage' },
+  { id: 'dio', name: 'ДИО', stand: 'The World', color: '#ffd700', standColor: '#ffea00', hp: 110, speed: 5.4, dmg: 10, range: 80, ultName: 'ZA WARUDO!', ultType: 'timestop' },
+  { id: 'kakyoin', name: 'Какёин', stand: 'Hierophant Green', color: '#00c853', standColor: '#00e676', hp: 95, speed: 4.8, dmg: 8, range: 145, ultName: 'EMERALD SPLASH', ultType: 'projectile' },
+  { id: 'joseph', name: 'Джозеф', stand: 'Hermit Purple', color: '#6d4c41', standColor: '#e040fb', hp: 105, speed: 5.6, dmg: 9, range: 120, ultName: 'HAMON OVERDRIVE', ultType: 'pull' }
 ];
 
 const rosterEl = document.getElementById('roster');
 CHARACTERS.forEach(c => {
   const card = document.createElement('div');
   card.className = 'card';
-  card.style.borderColor = c.color;
-  card.innerHTML = `<h3 style="color:${c.color}">${c.name}</h3><p>${c.stand}</p><div class="badge" style="background:${c.color}">${c.ultName}</div>`;
+  card.style.borderColor = c.standColor;
+  card.innerHTML = `<h3 style="color:${c.standColor}">${c.name}</h3><p>${c.stand}</p><div class="badge" style="background:${c.standColor}">${c.ultName}</div>`;
   card.onclick = () => startGame(c);
   rosterEl.appendChild(card);
 });
+
 const canvas = document.getElementById('arena');
 const ctx = canvas.getContext('2d');
-let p1, p2, projectiles = [], effects = [], timeStopTimer = 0, timeStopOwner = null, running = false;
+let p1, p2, projectiles = [], effects = [], particles = [], menacing = [];
+let timeStopTimer = 0, timeStopOwner = null, shake = 0, tick = 0, running = false;
 const keys = { left: false, right: false, block: false };
 
-function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight - 50;
-}
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight - 50; }
 window.addEventListener('resize', resize);
 
 function createFighter(charData, x, facing) {
-  return { ...charData, maxHp: charData.hp, x, y: 0, vy: 0, w: 44, h: 86, facing, grounded: true, blocking: false, atkCooldown: 0, standTimer: 0, ult: 0, aiTimer: 0 };
+  return { ...charData, maxHp: charData.hp, x, y: 0, vy: 0, w: 46, h: 92, facing, grounded: true, blocking: false, atkCooldown: 0, standTimer: 0, hurtTimer: 0, ult: 0, aiTimer: 0 };
 }
 
 function startGame(selectedChar) {
@@ -123,11 +116,11 @@ function startGame(selectedChar) {
   resize();
   const pool = CHARACTERS.filter(c => c.id !== selectedChar.id);
   const cpuChar = pool[Math.floor(Math.random() * pool.length)];
-  p1 = createFighter(selectedChar, canvas.width * 0.22, 1);
-  p2 = createFighter(cpuChar, canvas.width * 0.78, -1);
+  p1 = createFighter(selectedChar, canvas.width * 0.24, 1);
+  p2 = createFighter(cpuChar, canvas.width * 0.76, -1);
   document.getElementById('p1-name').textContent = `${p1.name} (${p1.stand})`;
   document.getElementById('p2-name').textContent = `${p2.name} (${p2.stand})`;
-  projectiles = []; effects = []; timeStopTimer = 0; running = true;
+  projectiles = []; effects = []; particles = []; menacing = []; timeStopTimer = 0; shake = 0; running = true;
   requestAnimationFrame(loop);
 }
 
@@ -138,62 +131,70 @@ function backToMenu() {
   document.getElementById('menu').style.display = 'flex';
 }
 
-function spawnText(text, x, y, color = '#ffd700') {
-  effects.push({ text, x, y, color, life: 45 });
+function spawnText(text, x, y, color = '#ffd700') { effects.push({ text, x, y, color, life: 45 }); }
+
+function spawnSparks(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2, spd = 2 + Math.random() * 6;
+    particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, color, life: 22 + Math.random() * 12, size: 3 + Math.random() * 4 });
+  }
 }
 
 function attack(attacker, defender) {
   if (attacker.atkCooldown > 0 || attacker.blocking) return;
-  attacker.atkCooldown = 24;
-  attacker.standTimer = 18;
+  attacker.atkCooldown = 22; attacker.standTimer = 20;
   attacker.facing = defender.x >= attacker.x ? 1 : -1;
-  const dist = Math.abs((attacker.x + attacker.facing * 20) - defender.x);
+  const dist = Math.abs((attacker.x + attacker.facing * 22) - defender.x);
   if (dist <= attacker.range) {
     const blocked = defender.blocking && timeStopTimer === 0;
     const dmg = blocked ? Math.ceil(attacker.dmg * 0.25) : attacker.dmg;
     defender.hp = Math.max(0, defender.hp - dmg);
-    attacker.ult = Math.min(100, attacker.ult + 18);
-    defender.ult = Math.min(100, defender.ult + 8);
-    defender.x += attacker.facing * (blocked ? 8 : 22);
-    spawnText(blocked ? `БЛОК -${dmg}` : `-${dmg}!`, defender.x, canvas.height - 130 - defender.y, blocked ? '#aaa' : '#ff5252');
+    defender.hurtTimer = 10;
+    attacker.ult = Math.min(100, attacker.ult + 20);
+    defender.ult = Math.min(100, defender.ult + 9);
+    defender.x += attacker.facing * (blocked ? 10 : 24);
+    shake = blocked ? 4 : 9;
+    spawnSparks(defender.x, canvas.height - 90 - defender.y, blocked ? '#00e5ff' : attacker.standColor, blocked ? 8 : 16);
+    spawnText(blocked ? `БЛОК -${dmg}` : `БАМ! -${dmg}`, defender.x, canvas.height - 135 - defender.y, blocked ? '#00e5ff' : '#ff5252');
   } else {
-    spawnText('СВИСТ!', attacker.x + attacker.facing * 40, canvas.height - 110, '#ccc');
+    spawnText('СВИСТ!', attacker.x + attacker.facing * 45, canvas.height - 115, '#bbb');
   }
 }
 
 function useUlt(user, target) {
   if (user.ult < 100) return;
-  user.ult = 0; user.standTimer = 40;
+  user.ult = 0; user.standTimer = 45;
   user.facing = target.x >= user.x ? 1 : -1;
-  spawnText(user.ultName, user.x, canvas.height - 160, '#ffd700');
+  shake = 14;
+  spawnSparks(user.x, canvas.height - 90 - user.y, '#ffd700', 25);
+  spawnText(user.ultName, user.x, canvas.height - 165, '#ffd700');
   if (user.ultType === 'timestop') {
-    timeStopTimer = 180; timeStopOwner = user;
+    timeStopTimer = 185; timeStopOwner = user;
   } else if (user.ultType === 'barrage') {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       setTimeout(() => {
         if (!running) return;
-        if (Math.abs(user.x - target.x) <= user.range + 35) {
-          target.hp = Math.max(0, target.hp - 6);
-          target.x += user.facing * 10;
-          spawnText('ORA!', target.x + (Math.random()*30-15), canvas.height - 130, '#e040fb');
+        if (Math.abs(user.x - target.x) <= user.range + 40) {
+          target.hp = Math.max(0, target.hp - 5); target.hurtTimer = 6; target.x += user.facing * 9; shake = 6;
+          spawnSparks(target.x, canvas.height - 90 - target.y, '#e040fb', 8);
+          spawnText('ORA!', target.x + (Math.random()*36-18), canvas.height - 135, '#e040fb');
         }
-      }, i * 110);
+      }, i * 95);
     }
   } else if (user.ultType === 'projectile') {
-    for (let i = -1; i <= 1; i++) {
-      projectiles.push({ owner: user, x: user.x + user.facing * 30, y: 55 + i * 18, vx: user.facing * 11, dmg: 11, color: '#00e676' });
-    }
+    for (let i = -2; i <= 2; i++) projectiles.push({ owner: user, x: user.x + user.facing * 35, y: 55 + i * 14, vx: user.facing * 12, dmg: 8, color: '#00e676' });
   } else if (user.ultType === 'pull') {
-    target.x = user.x + user.facing * 55;
-    target.hp = Math.max(0, target.hp - 26);
-    spawnText('OVERDRIVE -26!', target.x, canvas.height - 140, '#ffab00');
+    target.x = user.x + user.facing * 55; target.hp = Math.max(0, target.hp - 28); target.hurtTimer = 14;
+    spawnSparks(target.x, canvas.height - 90, '#ffab00', 22);
+    spawnText('OVERDRIVE -28!', target.x, canvas.height - 145, '#ffab00');
   }
 }
-
 function updateFighter(f, opp, isPlayer) {
   if (timeStopTimer > 0 && timeStopOwner !== f) return;
   if (f.atkCooldown > 0) f.atkCooldown--;
   if (f.standTimer > 0) f.standTimer--;
+  if (f.hurtTimer > 0) f.hurtTimer--;
+  if (Math.random() < 0.04) menacing.push({ x: f.x + (Math.random()*60 - 30), y: canvas.height - 120 - f.y, life: 50, color: f.standColor });
   if (isPlayer) {
     f.blocking = keys.block;
     if (!f.blocking) {
@@ -204,71 +205,141 @@ function updateFighter(f, opp, isPlayer) {
     f.aiTimer++;
     const dist = Math.abs(f.x - opp.x);
     f.facing = opp.x >= f.x ? 1 : -1;
-    if (f.ult >= 100 && (dist < 180 || f.ultType === 'timestop' || f.ultType === 'projectile')) {
+    if (f.ult >= 100 && (dist < 190 || f.ultType === 'timestop' || f.ultType === 'projectile')) {
       useUlt(f, opp);
-    } else if (opp.atkCooldown > 15 && dist < f.range && Math.random() < 0.08) {
+    } else if (opp.atkCooldown > 14 && dist < f.range && Math.random() < 0.09) {
       f.blocking = true;
     } else {
-      if (f.aiTimer % 35 === 0) f.blocking = false;
+      if (f.aiTimer % 32 === 0) f.blocking = false;
       if (!f.blocking) {
-        if (dist > f.range - 15) f.x += f.facing * (f.speed * 0.85);
+        if (dist > f.range - 15) f.x += f.facing * (f.speed * 0.86);
         else if (f.atkCooldown === 0 && Math.random() < 0.09) attack(f, opp);
-        if (f.grounded && Math.random() < 0.012) { f.vy = 13; f.grounded = false; }
+        if (f.grounded && Math.random() < 0.014) { f.vy = 13.5; f.grounded = false; }
       }
     }
   }
   f.y += f.vy;
   if (f.y > 0) { f.vy -= 0.75; f.grounded = false; } else { f.y = 0; f.vy = 0; f.grounded = true; }
-  f.x = Math.max(30, Math.min(canvas.width - 30, f.x));
+  f.x = Math.max(35, Math.min(canvas.width - 35, f.x));
 }
 
-function drawFighter(f) {
-  const drawY = canvas.height - 40 - f.h - f.y;
+function drawCharacterArt(f, baseY) {
+  ctx.save();
+  ctx.translate(f.x, baseY);
+  if (f.hurtTimer > 0 && f.hurtTimer % 2 === 0) ctx.filter = 'brightness(2.2)';
+  ctx.scale(f.facing, 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath(); ctx.ellipse(0, 0, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+  const walk = (!f.grounded) ? -4 : Math.sin(tick * 0.25) * (keys.left || keys.right ? 4 : 0);
+  ctx.fillStyle = f.id === 'dio' ? '#ffd700' : (f.id === 'kakyoin' ? '#00a152' : '#1a1a2e');
+  ctx.fillRect(-12, -34 + walk, 10, 34 - walk);
+  ctx.fillRect(2, -34 - walk, 10, 34 + walk);
+  ctx.fillStyle = f.color;
+  ctx.beginPath(); ctx.roundRect(-16, -70, 32, 38, 6); ctx.fill();
+  if (f.id === 'jotaro') {
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(6, -66, 8, 4);
+    ctx.fillStyle = '#311b92'; ctx.fillRect(-18, -70, 8, 46);
+  } else if (f.id === 'dio') {
+    ctx.fillStyle = '#00e676'; ctx.beginPath(); ctx.arc(8, -58, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#212121'; ctx.fillRect(-8, -68, 16, 16);
+  } else if (f.id === 'kakyoin') {
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(4, -66, 3, 24);
+  } else if (f.id === 'joseph') {
+    ctx.fillStyle = '#d32f2f'; ctx.fillRect(-14, -70, 28, 7); ctx.fillRect(-20, -68, 8, 22);
+  }
+  ctx.fillStyle = '#ffccbc';
+  ctx.beginPath(); ctx.arc(0, -80, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.fillRect(4, -82, 4, 3);
+  if (f.id === 'jotaro') {
+    ctx.fillStyle = '#1a1a2e'; ctx.fillRect(-12, -93, 24, 9); ctx.fillRect(6, -88, 11, 4);
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(2, -91, 6, 4);
+  } else if (f.id === 'dio') {
+    ctx.fillStyle = '#ffea00';
+    ctx.beginPath(); ctx.moveTo(-13, -84); ctx.lineTo(-4, -97); ctx.lineTo(14, -92); ctx.lineTo(10, -82); ctx.fill();
+  } else if (f.id === 'kakyoin') {
+    ctx.fillStyle = '#d50000'; ctx.beginPath(); ctx.arc(-2, -84, 11, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8, -86); ctx.lineTo(15, -75); ctx.lineTo(7, -77); ctx.fill();
+  } else if (f.id === 'joseph') {
+    ctx.fillStyle = '#5d4037'; ctx.fillRect(-14, -92, 28, 7); ctx.fillRect(-18, -86, 36, 3);
+  }
+  const punchX = f.atkCooldown > 10 ? 18 : 4;
+  ctx.fillStyle = f.color; ctx.fillRect(2, -64, 12 + punchX * 0.5, 9);
+  ctx.fillStyle = '#ffccbc'; ctx.beginPath(); ctx.arc(14 + punchX * 0.5, -59, 5, 0, Math.PI * 2); ctx.fill();
   if (f.standTimer > 0) {
-    ctx.save(); ctx.globalAlpha = 0.75; ctx.fillStyle = f.standColor;
-    ctx.fillRect(f.x + f.facing * 32 - 18, drawY - 12, 36, 72);
+    ctx.save(); ctx.globalAlpha = 0.82;
+    ctx.translate(34, -18 + Math.sin(tick * 0.4) * 5);
+    ctx.shadowColor = f.standColor; ctx.shadowBlur = 16; ctx.fillStyle = f.standColor;
+    ctx.beginPath(); ctx.roundRect(-14, -68, 28, 42, 8); ctx.fill();
+    ctx.fillRect(-18, -68, 10, 12); ctx.fillRect(8, -68, 10, 12);
+    ctx.beginPath(); ctx.arc(0, -78, 10, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.arc(18 + ((tick * 7 + i * 13) % 26), -64 + i * 12, 6, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   }
-  ctx.fillStyle = f.color;
-  ctx.fillRect(f.x - f.w/2, drawY, f.w, f.h);
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(f.facing === 1 ? f.x + 4 : f.x - 18, drawY + 14, 14, 6);
   if (f.blocking) {
-    ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 4;
-    ctx.strokeRect(f.x - f.w/2 - 6, drawY - 4, f.w + 12, f.h + 8);
+    ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 3; ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(0, -48, 52, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
   }
+  ctx.restore();
 }
-
 function loop() {
   if (!running) return;
+  tick++;
   if (timeStopTimer > 0) timeStopTimer--;
+  if (shake > 0) shake *= 0.82;
   updateFighter(p1, p2, true);
   updateFighter(p2, p1, false);
   projectiles.forEach((pr, idx) => {
     if (timeStopTimer > 0 && timeStopOwner !== pr.owner) return;
     pr.x += pr.vx;
     const target = pr.owner === p1 ? p2 : p1;
-    if (Math.abs(pr.x - target.x) < 28 && Math.abs(pr.y - (target.y + 40)) < 45) {
-      target.hp = Math.max(0, target.hp - pr.dmg);
-      spawnText(`-${pr.dmg}`, target.x, canvas.height - 120, pr.color);
+    if (Math.abs(pr.x - target.x) < 30 && Math.abs(pr.y - (target.y + 42)) < 48) {
+      target.hp = Math.max(0, target.hp - pr.dmg); target.hurtTimer = 7; shake = 5;
+      spawnSparks(pr.x, canvas.height - 40 - pr.y, pr.color, 10);
+      spawnText(`-${pr.dmg}`, target.x, canvas.height - 125, pr.color);
       projectiles.splice(idx, 1);
     } else if (pr.x < 0 || pr.x > canvas.width) projectiles.splice(idx, 1);
   });
-  ctx.fillStyle = timeStopTimer > 0 ? '#1c1c1c' : '#161338';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#2a245e';
-  ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
-  drawFighter(p1); drawFighter(p2);
-  projectiles.forEach(pr => {
-    ctx.fillStyle = pr.color; ctx.beginPath();
-    ctx.arc(pr.x, canvas.height - 40 - pr.y, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  if (shake > 0.5) ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake);
+  const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  if (timeStopTimer > 0) { bg.addColorStop(0, '#2c2c2c'); bg.addColorStop(1, '#0d0d0d'); }
+  else { bg.addColorStop(0, '#120c38'); bg.addColorStop(0.7, '#2b1b54'); bg.addColorStop(1, '#1a1136'); }
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = timeStopTimer > 0 ? 'rgba(255,255,255,0.15)' : 'rgba(255, 215, 0, 0.2)';
+  ctx.beginPath(); ctx.arc(canvas.width * 0.5, canvas.height * 0.28, 55, 0, Math.PI * 2); ctx.fill();
+  menacing.forEach((m, idx) => {
+    ctx.fillStyle = m.color; ctx.globalAlpha = m.life / 50; ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('ゴ', m.x, m.y); m.y -= 0.7; m.life--;
+    if (m.life <= 0) menacing.splice(idx, 1);
   });
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = timeStopTimer > 0 ? '#1f1f1f' : '#24194d';
+  ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+  ctx.fillStyle = timeStopTimer > 0 ? '#666' : '#ffd700';
+  ctx.fillRect(0, canvas.height - 40, canvas.width, 3);
+  drawCharacterArt(p1, canvas.height - 40 - p1.y);
+  drawCharacterArt(p2, canvas.height - 40 - p2.y);
+  projectiles.forEach(pr => {
+    ctx.save(); ctx.shadowColor = pr.color; ctx.shadowBlur = 10; ctx.fillStyle = pr.color;
+    ctx.translate(pr.x, canvas.height - 40 - pr.y); ctx.rotate(Math.PI / 4); ctx.fillRect(-7, -7, 14, 14);
+    ctx.restore();
+  });
+  particles.forEach((pt, idx) => {
+    ctx.fillStyle = pt.color; ctx.globalAlpha = pt.life / 30;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+    pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+    if (pt.life <= 0) particles.splice(idx, 1);
+  });
+  ctx.globalAlpha = 1;
   effects.forEach((ef, idx) => {
-    ctx.fillStyle = ef.color; ctx.font = 'bold 16px sans-serif';
-    ctx.fillText(ef.text, ef.x - 25, ef.y);
-    ef.y -= 0.8; ef.life--;
+    ctx.fillStyle = ef.color; ctx.font = 'bold 17px sans-serif'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+    ctx.strokeText(ef.text, ef.x - 28, ef.y); ctx.fillText(ef.text, ef.x - 28, ef.y);
+    ef.y -= 0.9; ef.life--;
     if (ef.life <= 0) effects.splice(idx, 1);
   });
+  ctx.restore();
   document.getElementById('p1-hp').style.width = (p1.hp / p1.maxHp * 100) + '%';
   document.getElementById('p2-hp').style.width = (p2.hp / p2.maxHp * 100) + '%';
   document.getElementById('p1-hp-txt').textContent = p1.hp;
@@ -289,10 +360,8 @@ function bindHold(id, key) {
   el.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; el.classList.add('active'); });
   el.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; el.classList.remove('active'); });
 }
-bindHold('btn-left', 'left');
-bindHold('btn-right', 'right');
-bindHold('btn-block', 'block');
-document.getElementById('btn-jump').addEventListener('touchstart', e => { e.preventDefault(); if (p1 && p1.grounded) { p1.vy = 13; p1.grounded = false; } });
+bindHold('btn-left', 'left'); bindHold('btn-right', 'right'); bindHold('btn-block', 'block');
+document.getElementById('btn-jump').addEventListener('touchstart', e => { e.preventDefault(); if (p1 && p1.grounded) { p1.vy = 13.5; p1.grounded = false; } });
 document.getElementById('btn-atk').addEventListener('touchstart', e => { e.preventDefault(); if (p1 && p2) attack(p1, p2); });
 document.getElementById('btn-ult').addEventListener('touchstart', e => { e.preventDefault(); if (p1 && p2) useUlt(p1, p2); });
 </script>

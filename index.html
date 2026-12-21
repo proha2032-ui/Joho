@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JoJo Stand Fighter</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f0c29" />
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    body { margin: 0; padding: 0; overflow: hidden; background: #0f0c29; color: #fff; font-family: sans-serif; }
+    #menu, #game-container { position: fixed; inset: 0; display: flex; flex-direction: column; }
+    #menu { align-items: center; justify-content: center; background: radial-gradient(circle, #302b63, #0f0c29); z-index: 10; padding: 16px; }
+    h1 { margin: 0 0 6px; font-size: 26px; text-transform: uppercase; color: #ffd700; text-shadow: 0 0 10px #ff00de; }
+    .subtitle { margin-bottom: 16px; font-size: 13px; color: #ccc; }
+    .roster { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 720px; }
+    .card { background: rgba(255,255,255,0.08); border: 2px solid #555; border-radius: 12px; padding: 10px; width: 145px; text-align: center; cursor: pointer; }
+    .card:active { transform: scale(0.95); }
+    .card h3 { margin: 4px 0; font-size: 15px; }
+    .card p { margin: 4px 0; font-size: 12px; color: #bbb; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: bold; margin-top: 4px; color: #000; }
+    #hud { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: rgba(0,0,0,0.45); z-index: 5; }
+    .bar-wrap { width: 38%; }
+    .name-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; margin-bottom: 3px; }
+    .hp-bg { width: 100%; height: 12px; background: #333; border-radius: 6px; overflow: hidden; border: 1px solid #666; }
+    .hp-fill { height: 100%; transition: width 0.15s; }
+    .ult-bg { width: 100%; height: 5px; background: #222; border-radius: 4px; margin-top: 3px; overflow: hidden; }
+    .ult-fill { height: 100%; background: #ffd700; transition: width 0.15s; }
+    #version-tag { font-size: 11px; color: #888; }
+    canvas { flex: 1; width: 100%; height: 100%; display: block; }
+    #controls { position: fixed; bottom: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+    .ctrl-group { display: flex; gap: 10px; pointer-events: auto; }
+    .btn { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.4); color: #fff; font-weight: bold; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+    .btn:active, .btn.active { background: rgba(255,215,0,0.45); border-color: #ffd700; transform: scale(0.94); }
+    .btn-ult { width: 68px; height: 68px; border-color: #ffd700; color: #ffd700; }
+    #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
+    #overlay h2 { font-size: 30px; color: #ffd700; margin-bottom: 16px; }
+    .restart-btn { padding: 12px 26px; font-size: 15px; font-weight: bold; background: #ffd700; color: #000; border: none; border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>JoJo Stand Fighter</h1>
+  <div class="subtitle">Выбери бойца (Версия 1.0)</div>
+  <div class="roster" id="roster"></div>
+</div>
+
+<div id="game-container" style="display:none;">
+  <div id="hud">
+    <div class="bar-wrap">
+      <div class="name-row"><span id="p1-name">P1</span><span id="p1-hp-txt">100</span></div>
+      <div class="hp-bg"><div class="hp-fill" id="p1-hp" style="width:100%;background:#00e676;"></div></div>
+      <div class="ult-bg"><div class="ult-fill" id="p1-ult" style="width:0%;"></div></div>
+    </div>
+    <div id="version-tag">v1.0</div>
+    <div class="bar-wrap">
+      <div class="name-row"><span id="p2-hp-txt">100</span><span id="p2-name">CPU</span></div>
+      <div class="hp-bg"><div class="hp-fill" id="p2-hp" style="width:100%;background:#ff1744;"></div></div>
+      <div class="ult-bg"><div class="ult-fill" id="p2-ult" style="width:0%;"></div></div>
+    </div>
+  </div>
+  <canvas id="arena"></canvas>
+  <div id="controls">
+    <div class="ctrl-group">
+      <div class="btn" id="btn-left">◀</div>
+      <div class="btn" id="btn-right">▶</div>
+      <div class="btn" id="btn-jump">▲</div>
+    </div>
+    <div class="ctrl-group">
+      <div class="btn" id="btn-block">БЛОК</div>
+      <div class="btn" id="btn-atk">УДАР</div>
+      <div class="btn btn-ult" id="btn-ult">УЛЬТА</div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <h2 id="result-text">ПОБЕДА!</h2>
+  <button class="restart-btn" onclick="backToMenu()">В меню выбора</button>
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+const CHARACTERS = [
+  { id: 'jotaro', name: 'Джотаро', stand: 'Star Platinum', color: '#9c27b0', standColor: '#e040fb', hp: 110, speed: 5.2, dmg: 10, range: 75, ultName: 'ORA ORA!', ultType: 'barrage' },
+  { id: 'dio', name: 'ДИО', stand: 'The World', color: '#ffd700', standColor: '#fff59d', hp: 110, speed: 5.4, dmg: 10, range: 75, ultName: 'ZA WARUDO!', ultType: 'timestop' },
+  { id: 'kakyoin', name: 'Какёин', stand: 'Hierophant Green', color: '#00c853', standColor: '#69f0ae', hp: 95, speed: 4.8, dmg: 8, range: 140, ultName: 'EMERALD SPLASH', ultType: 'projectile' },
+  { id: 'joseph', name: 'Джозеф', stand: 'Hermit Purple', color: '#8d6e63', standColor: '#ea80fc', hp: 105, speed: 5.6, dmg: 9, range: 115, ultName: 'HAMON OVERDRIVE', ultType: 'pull' }
+];
+
+const rosterEl = document.getElementById('roster');
+CHARACTERS.forEach(c => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.borderColor = c.color;
+  card.innerHTML = `<h3 style="color:${c.color}">${c.name}</h3><p>${c.stand}</p><div class="badge" style="background:${c.color}">${c.ultName}</div>`;
+  card.onclick = () => startGame(c);
+  rosterEl.appendChild(card);
+});
+const canvas = document.getElementById('arena');
+const ctx = canvas.getContext('2d');
+let p1, p2, projectiles = [], effects = [], timeStopTimer = 0, timeStopOwner = null, running = false;
+const keys = { left: false, right: false, block: false };
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight - 50;
+}
+window.addEventListener('resize', resize);
+
+function createFighter(charData, x, facing) {
+  return { ...charData, maxHp: charData.hp, x, y: 0, vy: 0, w: 44, h: 86, facing, grounded: true, blocking: false, atkCooldown: 0, standTimer: 0, ult: 0, aiTimer: 0 };
+}
+
+function startGame(selectedChar) {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('game-container').style.display = 'flex';
+  document.getElementById('overlay').style.display = 'none';
+  resize();
+  const pool = CHARACTERS.filter(c => c.id !== selectedChar.id);
+  const cpuChar = pool[Math.floor(Math.random() * pool.length)];
+  p1 = createFighter(selectedChar, canvas.width * 0.22, 1);
+  p2 = createFighter(cpuChar, canvas.width * 0.78, -1);
+  document.getElementById('p1-name').textContent = `${p1.name} (${p1.stand})`;
+  document.getElementById('p2-name').textContent = `${p2.name} (${p2.stand})`;
+  projectiles = []; effects = []; timeStopTimer = 0; running = true;
+  requestAnimationFrame(loop);
+}
+
+function backToMenu() {
+  running = false;
+  document.getElementById('overlay').style.display = 'none';
+  document.getElementById('game-container').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+}
+
+function spawnText(text, x, y, color = '#ffd700') {
+  effects.push({ text, x, y, color, life: 45 });
+}
+
+function attack(attacker, defender) {
+  if (attacker.atkCooldown > 0 || attacker.blocking) return;
+  attacker.atkCooldown = 24;
+  attacker.standTimer = 18;
+  attacker.facing = defender.x >= attacker.x ? 1 : -1;
+  const dist = Math.abs((attacker.x + attacker.facing * 20) - defender.x);
+  if (dist <= attacker.range) {
+    const blocked = defender.blocking && timeStopTimer === 0;
+    const dmg = blocked ? Math.ceil(attacker.dmg * 0.25) : attacker.dmg;
+    defender.hp = Math.max(0, defender.hp - dmg);
+    attacker.ult = Math.min(100, attacker.ult + 18);
+    defender.ult = Math.min(100, defender.ult + 8);
+    defender.x += attacker.facing * (blocked ? 8 : 22);
+    spawnText(blocked ? `БЛОК -${dmg}` : `-${dmg}!`, defender.x, canvas.height - 130 - defender.y, blocked ? '#aaa' : '#ff5252');
+  } else {
+    spawnText('СВИСТ!', attacker.x + attacker.facing * 40, canvas.height - 110, '#ccc');
+  }
+}
+
+function useUlt(user, target) {
+  if (user.ult < 100) return;
+  user.ult = 0; user.standTimer = 40;
+  user.facing = target.x >= user.x ? 1 : -1;
+  spawnText(user.ultName, user.x, canvas.height - 160, '#ffd700');
+  if (user.ultType === 'timestop') {
+    timeStopTimer = 180; timeStopOwner = user;
+  } else if (user.ultType === 'barrage') {
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => {
+        if (!running) return;
+        if (Math.abs(user.x - target.x) <= user.range + 35) {
+          target.hp = Math.max(0, target.hp - 6);
+          target.x += user.facing * 10;
+          spawnText('ORA!', target.x + (Math.random()*30-15), canvas.height - 130, '#e040fb');
+        }
+      }, i * 110);
+    }
+  } else if (user.ultType === 'projectile') {
+    for (let i = -1; i <= 1; i++) {
+      projectiles.push({ owner: user, x: user.x + user.facing * 30, y: 55 + i * 18, vx: user.facing * 11, dmg: 11, color: '#00e676' });
+    }
+  } else if (user.ultType === 'pull') {
+    target.x = user.x + user.facing * 55;
+    target.hp = Math.max(0, target.hp - 26);
+    spawnText('OVERDRIVE -26!', target.x, canvas.height - 140, '#ffab00');
+  }
+}
+
+function updateFighter(f, opp, isPlayer) {
+  if (timeStopTimer > 0 && timeStopOwner !== f) return;
+  if (f.atkCooldown > 0) f.atkCooldown--;
+  if (f.standTimer > 0) f.standTimer--;
+  if (isPlayer) {
+    f.blocking = keys.block;
+    if (!f.blocking) {
+      if (keys.left) { f.x -= f.speed; f.facing = -1; }
+      if (keys.right) { f.x += f.speed; f.facing = 1; }
+    }
+  } else {
+    f.aiTimer++;
+    const dist = Math.abs(f.x - opp.x);
+    f.facing = opp.x >= f.x ? 1 : -1;
+    if (f.ult >= 100 && (dist < 180 || f.ultType === 'timestop' || f.ultType === 'projectile')) {
+      useUlt(f, opp);
+    } else if (opp.atkCooldown > 15 && dist < f.range && Math.random() < 0.08) {
+      f.blocking = true;
+    } else {
+      if (f.aiTimer % 35 === 0) f.blocking = false;
+      if (!f.blocking) {
+        if (dist > f.range - 15) f.x += f.facing * (f.speed * 0.85);
+        else if (f.atkCooldown === 0 && Math.random() < 0.09) attack(f, opp);
+        if (f.grounded && Math.random() < 0.012) { f.vy = 13; f.grounded = false; }
+      }
+    }
+  }
+  f.y += f.vy;
+  if (f.y > 0) { f.vy -= 0.75; f.grounded = false; } else { f.y = 0; f.vy = 0; f.grounded = true; }
+  f.x = Math.max(30, Math.min(canvas.width - 30, f.x));
+}
+
+function drawFighter(f) {
+  const drawY = canvas.height - 40 - f.h - f.y;
+  if (f.standTimer > 0) {
+    ctx.save(); ctx.globalAlpha = 0.75; ctx.fillStyle = f.standColor;
+    ctx.fillRect(f.x + f.facing * 32 - 18, drawY - 12, 36, 72);
+    ctx.restore();
+  }
+  ctx.fillStyle = f.color;
+  ctx.fillRect(f.x - f.w/2, drawY, f.w, f.h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(f.facing === 1 ? f.x + 4 : f.x - 18, drawY + 14, 14, 6);
+  if (f.blocking) {
+    ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 4;
+    ctx.strokeRect(f.x - f.w/2 - 6, drawY - 4, f.w + 12, f.h + 8);
+  }
+}
+
+function loop() {
+  if (!running) return;
+  if (timeStopTimer > 0) timeStopTimer--;
+  updateFighter(p1, p2, true);
+  updateFighter(p2, p1, false);
+  projectiles.forEach((pr, idx) => {
+    if (timeStopTimer > 0 && timeStopOwner !== pr.owner) return;
+    pr.x += pr.vx;
+    const target = pr.owner === p1 ? p2 : p1;
+    if (Math.abs(pr.x - target.x) < 28 && Math.abs(pr.y - (target.y + 40)) < 45) {
+      target.hp = Math.max(0, target.hp - pr.dmg);
+      spawnText(`-${pr.dmg}`, target.x, canvas.height - 120, pr.color);
+      projectiles.splice(idx, 1);
+    } else if (pr.x < 0 || pr.x > canvas.width) projectiles.splice(idx, 1);
+  });
+  ctx.fillStyle = timeStopTimer > 0 ? '#1c1c1c' : '#161338';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#2a245e';
+  ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+  drawFighter(p1); drawFighter(p2);
+  projectiles.forEach(pr => {
+    ctx.fillStyle = pr.color; ctx.beginPath();
+    ctx.arc(pr.x, canvas.height - 40 - pr.y, 8, 0, Math.PI * 2); ctx.fill();
+  });
+  effects.forEach((ef, idx) => {
+    ctx.fillStyle = ef.color; ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(ef.text, ef.x - 25, ef.y);
+    ef.y -= 0.8; ef.life--;
+    if (ef.life <= 0) effects.splice(idx, 1);
+  });
+  document.getElementById('p1-hp').style.width = (p1.hp / p1.maxHp * 100) + '%';
+  document.getElementById('p2-hp').style.width = (p2.hp / p2.maxHp * 100) + '%';
+  document.getElementById('p1-hp-txt').textContent = p1.hp;
+  document.getElementById('p2-hp-txt').textContent = p2.hp;
+  document.getElementById('p1-ult').style.width = p1.ult + '%';
+  document.getElementById('p2-ult').style.width = p2.ult + '%';
+  if (p1.hp <= 0 || p2.hp <= 0) {
+    running = false;
+    document.getElementById('result-text').textContent = p1.hp > 0 ? 'ПОБЕДА! TO BE CONTINUED...' : 'ПОРАЖЕНИЕ!';
+    document.getElementById('overlay').style.display = 'flex';
+    return;
+  }
+  requestAnimationFrame(loop);
+}
+
+function bindHold(id, key) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; el.classList.add('active'); });
+  el.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; el.classList.remove('active'); });
+}
+bindHold('btn-left', 'left');
+bindHold('btn-right', 'right');
+bindHold('btn-block', 'block');
+document.getElementById('btn-jump').addEventListener('touchstart', e => { e.preventDefault(); if (p1 && p1.grounded) { p1.vy = 13; p1.grounded = false; } });
+document.getElementById('btn-atk').addEventListener('touchstart', e => { e.preventDefault(); if (p1 && p2) attack(p1, p2); });
+document.getElementById('btn-ult').addEventListener('touchstart', e => { e.preventDefault(); if (p1 && p2) useUlt(p1, p2); });
+</script>
+</body>
+</html>

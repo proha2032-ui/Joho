@@ -370,7 +370,54 @@ function renderGacha() {
     el.appendChild(card);
   });
 }
+function openPack(packId) {
+  const p = GACHA_PACKS.find(x => x.id === packId);
+  const cur = p.costType === 'coins' ? state.coins : state.arrows;
+  if (!p || cur < p.cost) return showModal('Не хватает ресурсов', 'Пройди главы кампании или фарм-испытания, чтобы накопить на пак.');
+  if (p.costType === 'coins') state.coins -= p.cost; else state.arrows -= p.cost;
 
+  const legends = HERO_DB.filter(h => h.rarity === 'LEGEND');
+  const drops = Array(0);
+  for (let i = 0; i < p.cardsCount; i++) {
+    let pool = HERO_DB;
+    if (p.guaranteedLegend && i === p.cardsCount - 1) pool = legends;
+    else if (Math.random() < p.minLegendChance) pool = legends;
+    const h = pool[Math.floor(Math.random() * pool.length)];
+    const shards = h.rarity === 'LEGEND' ? 6 : (h.rarity === 'EPIC' ? 5 : 4);
+    state.heroes[h.id].shards += shards;
+    drops.push({ h, shards });
+  }
+  saveGame(); updateTopBar(); renderGacha();
+
+  const overlay = document.getElementById('gacha-overlay');
+  const grid = document.getElementById('loot-grid');
+  const animBox = document.getElementById('gacha-anim-stage');
+  grid.innerHTML = '';
+  grid.style.display = 'none';
+  animBox.style.display = 'flex';
+  overlay.style.display = 'flex';
+  playSfx('timestop');
+
+  setTimeout(() => {
+    playSfx('gacha');
+    animBox.style.display = 'none';
+    grid.style.display = 'grid';
+    drops.forEach((d, i) => {
+      const item = document.createElement('div');
+      item.className = 'loot-card ' + RARITY[d.h.rarity].cls;
+      item.style.animationDelay = (i * 0.08) + 's';
+      item.innerHTML = '<div style="font-size:9px;color:' + RARITY[d.h.rarity].color + ';font-weight:900">' + RARITY[d.h.rarity].label + '</div>' +
+        '<div style="font-size:13px;font-weight:900;margin:4px 0">' + d.h.name + '</div>' +
+        '<div style="font-size:10px;color:#ccc">' + d.h.stand + '</div>' +
+        '<div style="font-size:12px;color:#ffd700;font-weight:bold;margin-top:4px">+' + d.shards + ' осколков</div>';
+      grid.appendChild(item);
+    });
+  }, 850);
+}
+
+function closeGacha() {
+  document.getElementById('gacha-overlay').style.display = 'none';
+}
 function startBattle(stage, isTrial) {
   playSfx('click');
   startJoJoMusic();

@@ -55,7 +55,126 @@ function updateTopBar() {
 }
 
 
+let activeModeView = 'hub';
+
+function switchTab(tab, btn) {
+  playSfx('click');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  if (tab === 'campaign') { activeModeView = 'hub'; renderCampaign(); }
+  if (tab === 'heroes') renderHeroes();
+  if (tab === 'gacha') renderGacha();
 }
+
+function openModeSub(view) {
+  playSfx('click');
+  activeModeView = view;
+  renderCampaign();
+}
+
+function startTowerFloor() {
+  const floor = (state.towerFloor || 1);
+  const pool = HERO_DB;
+  const count = Math.min(4, 2 + Math.floor(floor / 3));
+  const enemies = Array(0);
+  for (let i = 0; i < count; i++) {
+    const h = pool[(floor * 3 + i * 5) % pool.length];
+    enemies.push({ id: h.id, lvl: 1 + Math.floor(floor * 0.8), stars: Math.min(5, 1 + Math.floor(floor / 4)) });
+  }
+  const stage = {
+    id: 900 + floor, isTower: true, floor: floor,
+    title: 'Башня Реквиема: Этаж ' + floor,
+    xp: 120 + floor * 35, coins: 200 + floor * 60, arrows: 6 + Math.floor(floor * 1.5),
+    waves: [enemies]
+  };
+  startBattle(stage, true);
+}
+
+function renderCampaign() {
+  const el = document.getElementById('campaign-list');
+  el.innerHTML = '';
+  const floor = state.towerFloor || 1;
+
+  if (activeModeView === 'hub') {
+    const t = document.createElement('div');
+    t.className = 'sec-title';
+    t.innerHTML = '<span>Выбор игрового режима</span><span>Этаж башни: ' + floor + '</span>';
+    el.appendChild(t);
+
+    const modes = [
+      { id: 'story', hero: 'jotaro', title: '🗺️ СЮЖЕТНАЯ КАМПАНИЯ', desc: '7 глав от Колизея Рима до Любовного Поезда • Пройдено: ' + state.cleared + '/' + CHAPTERS.length, badge: 'ИСТОРИЯ', color: '#ffd700', fn: () => openModeSub('story') },
+      { id: 'tower', hero: 'giorno', title: '🗼 БАШНЯ РЕКВИЕМА', desc: 'Бесконечный штурм этажей с растущей наградой • Текущий этаж: ' + floor, badge: 'ЭТАЖ ' + floor, color: '#e040fb', boss: true, fn: () => startTowerFloor() },
+      { id: 'arena', hero: 'dio', title: '🏟️ АРЕНА КОЛИЗЕЯ (4 НА 4)', desc: 'Битвы против легендарных составов вселенной JoJo', badge: 'ТУРНИР', color: '#ff5252', fn: () => openModeSub('arena') },
+      { id: 'trials', hero: 'joseph', title: '⚡ ИСПЫТАНИЯ ХАМОНА', desc: 'Ежедневный фарм монет, опыта и Стрел Реквиема для Гачи', badge: 'ФАРМ', color: '#00e676', fn: () => openModeSub('trials') }
+    ];
+
+    modes.forEach(m => {
+      const hObj = HERO_DB.find(x => x.id === m.hero) || HERO_DB[0];
+      const card = document.createElement('div');
+      card.className = 'mode-banner' + (m.boss ? ' boss' : '');
+      card.style.borderColor = m.color;
+      card.onclick = m.fn;
+
+      const prev = document.createElement('canvas');
+      prev.className = 'mode-preview'; prev.width = 58; prev.height = 68;
+      drawFullFighter(prev.getContext('2d'), hObj, 29, 44, 0.78, true, 0, true);
+
+      const info = document.createElement('div');
+      info.className = 'ch-info';
+      info.innerHTML = '<h3 style="color:' + m.color + '">' + m.title + '</h3><p>' + m.desc + '</p>';
+
+      const btn = document.createElement('button');
+      btn.className = 'play-btn';
+      btn.textContent = m.badge;
+
+      card.append(prev, info, btn);
+      el.appendChild(card);
+    });
+    return;
+  }
+
+  const backBar = document.createElement('div');
+  backBar.className = 'sec-title';
+  const backBtn = document.createElement('button');
+  backBtn.className = 'hud-ctrl on';
+  backBtn.textContent = '◀ Все режимы';
+  backBtn.onclick = () => openModeSub('hub');
+  const titleSpan = document.createElement('span');
+  titleSpan.textContent = activeModeView === 'story' ? 'Сюжетная кампания' : (activeModeView === 'arena' ? 'Арена Колизея' : 'Испытания');
+  backBar.append(backBtn, titleSpan);
+  el.appendChild(backBar);
+
+  const list = activeModeView === 'story' ? CHAPTERS : (activeModeView === 'arena' ? ARENA_TEAMS : TRIALS);
+  list.forEach((ch, idx) => {
+    const locked = activeModeView === 'story' && idx > state.cleared;
+    const lastWave = ch.waves[ch.waves.length - 1];
+    const bossId = lastWave[lastWave.length - 1].id;
+    const bossHero = HERO_DB.find(x => x.id === bossId) || HERO_DB[0];
+
+    const card = document.createElement('div');
+    card.className = 'mode-banner' + (locked ? ' locked' : '') + (ch.boss ? ' boss' : '');
+
+    const prev = document.createElement('canvas');
+    prev.className = 'mode-preview'; prev.width = 58; prev.height = 68;
+    drawFullFighter(prev.getContext('2d'), bossHero, 29, 44, 0.78, true, 0, true);
+
+    const info = document.createElement('div');
+    info.className = 'ch-info';
+    info.innerHTML = '<h3>' + ch.title + '</h3><p>' + ch.desc + '</p><p style="color:#ffd700;margin-top:3px">+' + ch.coins + '🪙 +' + ch.arrows + '🏹</p>';
+
+    const btn = document.createElement('button');
+    btn.className = 'play-btn';
+    btn.textContent = locked ? '🔒' : 'В БОЙ';
+    btn.disabled = locked;
+    btn.onclick = () => startBattle(ch, activeModeView !== 'story');
+
+    card.append(prev, info, btn);
+    el.appendChild(card);
+  });
+}
+
 function renderHeroes() {
   const slotBar = document.getElementById('squad-slots');
   slotBar.innerHTML = '';

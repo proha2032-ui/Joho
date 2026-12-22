@@ -1,38 +1,85 @@
-let audioCtx = null;
-let soundEnabled = true;
+let audioCtx = null, soundEnabled = true, bgmInterval = null, bgmStep = 0;
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+const JOJO_NOTES = [
+  369.99, 0, 293.66, 0, 293.66, 329.63, 349.23, 329.63,
+  293.66, 277.18, 293.66, 329.63, 369.99, 0, 493.88, 0,
+  246.94, 277.18, 293.66, 329.63, 293.66, 277.18, 440.00, 392.00,
+  369.99, 0, 293.66, 0, 369.99, 440.00, 493.88, 0
+];
+
+function startJoJoMusic() {
+  stopJoJoMusic();
+  if (!soundEnabled) return;
+  initAudio();
+  bgmStep = 0;
+  bgmInterval = setInterval(() => {
+    if (!soundEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const freq = JOJO_NOTES[bgmStep % JOJO_NOTES.length];
+    if (freq > 0) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.004, now + 0.16);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.17);
+    }
+    if (bgmStep % 2 === 0) {
+      const bass = audioCtx.createOscillator();
+      const bGain = audioCtx.createGain();
+      bass.type = 'triangle';
+      bass.frequency.setValueAtTime(bgmStep % 4 === 0 ? 92.5 : 73.4, now);
+      bass.frequency.exponentialRampToValueAtTime(32, now + 0.18);
+      bGain.gain.setValueAtTime(0.14, now);
+      bGain.gain.exponentialRampToValueAtTime(0.005, now + 0.19);
+      bass.connect(bGain); bGain.connect(audioCtx.destination);
+      bass.start(now); bass.stop(now + 0.2);
+    }
+    bgmStep++;
+  }, 165);
+}
+
+function stopJoJoMusic() {
+  if (bgmInterval) { clearInterval(bgmInterval); bgmInterval = null; }
+}
 
 function playSfx(type) {
   if (!soundEnabled) return;
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    initAudio();
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    osc.connect(gain); gain.connect(audioCtx.destination);
 
     if (type === 'punch') {
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(160, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+      osc.frequency.setValueAtTime(175, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.14);
       gain.gain.setValueAtTime(0.35, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
       osc.start(now); osc.stop(now + 0.14);
     } else if (type === 'explosion') {
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(110, now);
-      osc.frequency.exponentialRampToValueAtTime(22, now + 0.42);
+      osc.frequency.setValueAtTime(115, now);
+      osc.frequency.exponentialRampToValueAtTime(22, now + 0.44);
       gain.gain.setValueAtTime(0.45, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
-      osc.start(now); osc.stop(now + 0.42);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.44);
+      osc.start(now); osc.stop(now + 0.44);
     } else if (type === 'timestop') {
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(30, now + 0.55);
-      gain.gain.setValueAtTime(0.4, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
-      osc.start(now); osc.stop(now + 0.55);
+      osc.frequency.setValueAtTime(350, now);
+      osc.frequency.exponentialRampToValueAtTime(28, now + 0.58);
+      gain.gain.setValueAtTime(0.42, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.58);
+      osc.start(now); osc.stop(now + 0.58);
     } else if (type === 'heal' || type === 'gacha') {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(440, now);
@@ -40,15 +87,113 @@ function playSfx(type) {
       osc.frequency.setValueAtTime(659, now + 0.16);
       osc.frequency.setValueAtTime(880, now + 0.24);
       gain.gain.setValueAtTime(0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
-      osc.start(now); osc.stop(now + 0.4);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+      osc.start(now); osc.stop(now + 0.42);
     } else if (type === 'click') {
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.setValueAtTime(610, now);
       osc.frequency.exponentialRampToValueAtTime(300, now + 0.05);
-      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
       osc.start(now); osc.stop(now + 0.05);
     }
   } catch (e) {}
+}
+function drawSkillArtIcon(canvas, sk, heroColor) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const bg = ctx.createRadialGradient(w/2, h/2, 2, w/2, h/2, w*0.6);
+  bg.addColorStop(0, heroColor || '#d500f9');
+  bg.addColorStop(1, '#12082e');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#07031a';
+  ctx.lineWidth = 1.8;
+
+  if (sk.fx === 'timestop') {
+    // Циферблат The World / King Crimson
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath(); ctx.arc(w/2, h/2, 13, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#12082e';
+    ctx.beginPath(); ctx.arc(w/2, h/2, 10, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(w/2, h/2); ctx.lineTo(w/2, h/2 - 8); ctx.moveTo(w/2, h/2); ctx.lineTo(w/2 + 6, h/2 + 2); ctx.stroke();
+  } else if (sk.fx === 'explosion') {
+    // Бомба Killer Queen со вспышкой
+    ctx.fillStyle = '#ff1744';
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const r = i % 2 === 0 ? 15 : 7;
+      const a = (i * Math.PI) / 6;
+      ctx.lineTo(w/2 + Math.cos(a)*r, h/2 + Math.sin(a)*r);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath(); ctx.arc(w/2, h/2, 5, 0, Math.PI*2); ctx.fill();
+  } else if (sk.fx === 'barrage') {
+    // Шквал кулаков ORA ORA
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i === 1 ? '#ffd700' : '#ffffff';
+      ctx.beginPath(); ctx.roundRect(7 + i*8, 10 + (i%2)*6, 11, 12, 3); ctx.fill(); ctx.stroke();
+    }
+  } else if (sk.fx === 'emerald' || sk.fx === 'beam' || sk.fx === 'slash') {
+    // Изумрудный всплеск / Клинок
+    ctx.fillStyle = '#00e676';
+    ctx.beginPath(); ctx.moveTo(w/2, 5); ctx.lineTo(w - 8, h/2); ctx.lineTo(w/2, h - 5); ctx.lineTo(8, h/2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(w/2, 10); ctx.lineTo(w - 13, h/2); ctx.lineTo(w/2, h - 10); ctx.closePath(); ctx.fill();
+  } else if (sk.type && sk.type.includes('heal')) {
+    // Золотое сердце / Дар Жизни
+    ctx.fillStyle = '#00e676';
+    ctx.beginPath(); ctx.arc(w/2 - 5, h/2 - 3, 6, 0, Math.PI*2); ctx.arc(w/2 + 5, h/2 - 3, 6, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(w/2 - 11, h/2 - 1); ctx.lineTo(w/2 + 11, h/2 - 1); ctx.lineTo(w/2, h/2 + 12); ctx.closePath(); ctx.fill();
+  } else if (sk.type && sk.type.includes('shield')) {
+    // Барьер 20 метров / Щит
+    ctx.fillStyle = '#00b0ff';
+    ctx.beginPath(); ctx.moveTo(w/2, 6); ctx.lineTo(w - 8, 11); ctx.lineTo(w - 10, 24); ctx.lineTo(w/2, h - 5); ctx.lineTo(10, 24); ctx.lineTo(8, 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (sk.type && sk.type.includes('poison')) {
+    // Вирус Purple Haze
+    ctx.fillStyle = '#aa00ff';
+    ctx.beginPath(); ctx.arc(w/2, h/2 - 2, 10, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd700';
+    ctx.fillRect(w/2 - 4, h/2 - 4, 3, 3); ctx.fillRect(w/2 + 2, h/2 - 4, 3, 3);
+  } else {
+    // Мощный удар кулаком
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath(); ctx.roundRect(10, 10, 18, 16, 4); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12, 16); ctx.lineTo(26, 16); ctx.stroke();
+  }
+}
+
+function initLobbyParticles() {
+  const c = document.getElementById('lobby-fx');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const resize = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
+  resize(); window.addEventListener('resize', resize);
+  const pts = Array.from({ length: 24 }, () => ({
+    x: Math.random() * c.width, y: Math.random() * c.height,
+    vy: -0.4 - Math.random() * 0.7, r: 1.5 + Math.random() * 2.5,
+    char: Math.random() > 0.75 ? 'ゴ' : ''
+  }));
+  function animLobby() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    pts.forEach(p => {
+      p.y += p.vy;
+      if (p.y < -20) { p.y = c.height + 10; p.x = Math.random() * c.width; }
+      if (p.char) {
+        ctx.font = '900 18px sans-serif';
+        ctx.fillStyle = 'rgba(224, 64, 251, 0.22)';
+        ctx.fillText(p.char, p.x, p.y);
+      } else {
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.35)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    requestAnimationFrame(animLobby);
+  }
+  animLobby();
 }

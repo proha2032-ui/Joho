@@ -133,6 +133,39 @@ const HERO_DB = [
       { name: 'ZA WARUDO!', desc: 'Урон ВСЕМ (115%) + Стан!', cd: 5, reqStar: 2, type: 'aoe_stun', fx: 'timestop', mult: 1.15 },
       { name: 'ROAD ROLLER DA!', desc: 'Сокрушительный удар ВСЕМ (150%)', cd: 5, reqStar: 3, type: 'aoe', fx: 'explosion', mult: 1.5 }
     ]
+  },
+  {
+    id: 'pucci', name: 'Пуччи', stand: 'Made in Heaven', cls: 'AGI', rarity: 'LEGEND',
+    color: '#4a148c', standColor: '#00e5ff', baseHp: 430, baseAtk: 79, speed: 132, unlockShards: 20,
+    passive: { name: 'Ускорение времени', desc: '+25% к скорости всего отряда каждый ход' },
+    skills: [
+      { name: 'Кара небес', desc: 'Быстрый удар (105%)', cd: 0, reqStar: 1, type: 'single_haste', fx: 'slash', mult: 1.05 },
+      { name: 'C-MOON: Гравитация', desc: 'Урон (145%) + Стан цели', cd: 3, reqStar: 1, type: 'stun', fx: 'beam', mult: 1.45 },
+      { name: 'MADE IN HEAVEN', desc: 'Урон ВСЕМ (110%) + Ускорение отряда', cd: 4, reqStar: 2, type: 'aoe_buff', fx: 'slash', mult: 1.1 },
+      { name: 'СБРОС ВСЕЛЕННОЙ', desc: 'Сокрушительный урон ВСЕМ (145%)', cd: 5, reqStar: 3, type: 'aoe', fx: 'timestop', mult: 1.45 }
+    ]
+  },
+  {
+    id: 'valentine', name: 'Валентайн', stand: 'D4C', cls: 'SPIRIT', rarity: 'LEGEND',
+    color: '#ad1457', standColor: '#80d8ff', baseHp: 475, baseAtk: 77, speed: 112, unlockShards: 20,
+    passive: { name: 'Любовный поезд', desc: 'Отражает часть урона и даёт щит в начале боя' },
+    skills: [
+      { name: 'Удар президента', desc: 'Урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.05 },
+      { name: 'Между измерениями', desc: 'Мощный щит всему отряду', cd: 3, reqStar: 1, type: 'team_shield', fx: 'shield', mult: 0 },
+      { name: 'DOJYAAAN!', desc: 'Урон ВСЕМ (100%) + Щит отряду', cd: 4, reqStar: 2, type: 'aoe_shield', fx: 'beam', mult: 1.0 },
+      { name: 'LOVE TRAIN', desc: 'Хил отряда + Урон ВСЕМ (125%)', cd: 5, reqStar: 3, type: 'aoe_heal', fx: 'heal', mult: 1.25 }
+    ]
+  },
+  {
+    id: 'weather', name: 'Уэзер Репорт', stand: 'Heavy Weather', cls: 'TECH', rarity: 'EPIC',
+    color: '#1565c0', standColor: '#b3e5fc', baseHp: 410, baseAtk: 76, speed: 115, unlockShards: 15,
+    passive: { name: 'Грозовой фронт', desc: 'Повышает шанс крита и урон стихийных атак' },
+    skills: [
+      { name: 'Удар ветра', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'slash', mult: 1.0 },
+      { name: 'Разряд молнии', desc: 'Урон (150%) + Стан цели', cd: 3, reqStar: 1, type: 'stun', fx: 'beam', mult: 1.5 },
+      { name: 'Кровавый дождь', desc: 'Урон ВСЕМ (95%) + Яд всем', cd: 4, reqStar: 2, type: 'aoe_poison', fx: 'poison', mult: 0.95 },
+      { name: 'HEAVY WEATHER', desc: 'Стан ВСЕМ врагам + Урон (115%)', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'timestop', mult: 1.15 }
+    ]
   }
 ];
 const GACHA_PACKS = [
@@ -175,6 +208,16 @@ const CHAPTERS = [
     [{ id: 'kakyoin', lvl: 5, stars: 2 }, { id: 'polnareff', lvl: 5, stars: 2 }, { id: 'josuke', lvl: 5, stars: 2 }],
     [{ id: 'kira', lvl: 5, stars: 3 }, { id: 'fugo', lvl: 5, stars: 3 }, { id: 'diavolo', lvl: 5, stars: 3 }],
     [{ id: 'diavolo', lvl: 6, stars: 3 }, { id: 'kira', lvl: 6, stars: 3 }, { id: 'giorno', lvl: 6, stars: 3 }, { id: 'dio', lvl: 7, stars: 4 }]
+  ]},
+  { id: 6, title: 'Глава 6: Мыс Канаверал — Ускорение', desc: '3 волны • Против Энрико Пуччи', xp: 1200, coins: 1600, arrows: 45, boss: true, waves: [
+    [{ id: 'weather', lvl: 6, stars: 3 }, { id: 'polnareff', lvl: 6, stars: 3 }, { id: 'bruno', lvl: 6, stars: 3 }],
+    [{ id: 'diavolo', lvl: 7, stars: 3 }, { id: 'kira', lvl: 7, stars: 3 }, { id: 'giorno', lvl: 7, stars: 3 }],
+    [{ id: 'dio', lvl: 7, stars: 4 }, { id: 'weather', lvl: 7, stars: 3 }, { id: 'pucci', lvl: 8, stars: 4 }]
+  ]},
+  { id: 7, title: 'Глава 7: ФИНАЛ — ЛЮБОВНЫЙ ПОЕЗД', desc: '3 волны • Битва за Святой Труп', xp: 1600, coins: 2200, arrows: 60, boss: true, waves: [
+    [{ id: 'josuke', lvl: 7, stars: 3 }, { id: 'jotaro', lvl: 7, stars: 4 }, { id: 'giorno', lvl: 7, stars: 4 }],
+    [{ id: 'pucci', lvl: 8, stars: 4 }, { id: 'diavolo', lvl: 8, stars: 4 }, { id: 'dio', lvl: 8, stars: 4 }],
+    [{ id: 'pucci', lvl: 8, stars: 4 }, { id: 'dio', lvl: 8, stars: 4 }, { id: 'giorno', lvl: 8, stars: 4 }, { id: 'valentine', lvl: 9, stars: 5 }]
   ]}
 ];
 

@@ -583,6 +583,7 @@ function checkBattleState() {
     } else {
       stopJoJoMusic(); cancelAnimationFrame(animId);
       state.coins += battle.stage.coins; state.arrows += battle.stage.arrows; state.xp += battle.stage.xp;
+      if (battle.stage.isTower) state.towerFloor = (state.towerFloor || 1) + 1;
       if (!battle.isTrial && battle.stage.id > state.cleared) state.cleared = battle.stage.id;
       playSfx('gacha'); saveGame(); updateTopBar();
       showModal('ПОБЕДА!', '+' + battle.stage.coins + ' 🪙  +' + battle.stage.arrows + ' 🏹  +' + battle.stage.xp + ' ✨');

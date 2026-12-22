@@ -166,6 +166,39 @@ const HERO_DB = [
       { name: 'Кровавый дождь', desc: 'Урон ВСЕМ (95%) + Яд всем', cd: 4, reqStar: 2, type: 'aoe_poison', fx: 'poison', mult: 0.95 },
       { name: 'HEAVY WEATHER', desc: 'Стан ВСЕМ врагам + Урон (115%)', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'timestop', mult: 1.15 }
     ]
+  },
+  {
+    id: 'gyro', name: 'Джайро', stand: 'Ball Breaker', cls: 'AGI', rarity: 'EPIC',
+    color: '#2e7d32', standColor: '#76ff03', baseHp: 415, baseAtk: 77, speed: 124, unlockShards: 15,
+    passive: { name: 'Золотое сечение', desc: '+20% к шансу крита и скорости всего отряда' },
+    skills: [
+      { name: 'Бросок Steel Ball', desc: 'Урон (105%) + ускорение себя', cd: 0, reqStar: 1, type: 'single_haste', fx: 'emerald', mult: 1.05 },
+      { name: 'Урок №4: Вращение', desc: 'Урон (150%) + Стан цели', cd: 3, reqStar: 1, type: 'stun', fx: 'beam', mult: 1.5 },
+      { name: 'STEEL BALL RUN', desc: 'Залп шарами по ВСЕМ (105%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'emerald', mult: 1.05 },
+      { name: 'BALL BREAKER', desc: 'Сокрушительный пробой ВСЕМ (135%)', cd: 5, reqStar: 3, type: 'aoe_buff', fx: 'timestop', mult: 1.35 }
+    ]
+  },
+  {
+    id: 'johnny', name: 'Джонни', stand: 'Tusk Act 4', cls: 'SPIRIT', rarity: 'LEGEND',
+    color: '#1976d2', standColor: '#ff80ab', baseHp: 440, baseAtk: 84, speed: 116, unlockShards: 20,
+    passive: { name: 'Тёмная решимость', desc: '+25% к атаке за каждого живого союзника' },
+    skills: [
+      { name: 'Выстрел ногтем', desc: 'Точный выстрел (110%)', cd: 0, reqStar: 1, type: 'single', fx: 'emerald', mult: 1.1 },
+      { name: 'Tusk Act 2: Дыра', desc: 'Урон (160%) + Яд на 3 хода', cd: 3, reqStar: 1, type: 'poison', fx: 'beam', mult: 1.6 },
+      { name: 'Tusk Act 3: Залп', desc: 'Урон по ВСЕМ врагам (115%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.15 },
+      { name: 'CHUMIMIN! ACT 4', desc: 'Бесконечное вращение ВСЕМ (155%) + Стан!', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'timestop', mult: 1.55 }
+    ]
+  },
+  {
+    id: 'tooru', name: 'Тоору', stand: 'Wonder of U', cls: 'TECH', rarity: 'LEGEND',
+    color: '#37474f', standColor: '#ff5252', baseHp: 465, baseAtk: 81, speed: 110, unlockShards: 20,
+    passive: { name: 'Поток бедствий', desc: 'В начале хода отравляет случайного врага' },
+    skills: [
+      { name: 'Тень преследователя', desc: 'Урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'slash', mult: 1.05 },
+      { name: 'Смертельный дождь', desc: 'Урон ВСЕМ + Яд всем врагам', cd: 3, reqStar: 1, type: 'aoe_poison', fx: 'poison', mult: 0.95 },
+      { name: 'Логика бедствия', desc: 'Взрыв у цели (185%) + Стан', cd: 4, reqStar: 2, type: 'stun', fx: 'explosion', mult: 1.85 },
+      { name: 'WONDER OF U', desc: 'Катастрофа ВСЕМ (140%) + Щит себе', cd: 5, reqStar: 3, type: 'aoe_shield', fx: 'explosion', mult: 1.4 }
+    ]
   }
 ];
 const GACHA_PACKS = [
@@ -229,5 +262,19 @@ const TRIALS = [
   { id: 't_arrow', title: 'Испытание Стрелы (Фарм Гачи)', desc: '2 волны для открытия новых капсул с героями', xp: 150, coins: 300, arrows: 18, waves: [
     [{ id: 'giorno', lvl: 3, stars: 2 }, { id: 'bruno', lvl: 3, stars: 2 }],
     [{ id: 'kira', lvl: 3, stars: 2 }, { id: 'diavolo', lvl: 3, stars: 2 }, { id: 'fugo', lvl: 3, stars: 2 }]
+  ]}
+];
+const ARENA_TEAMS = [
+  { id: 'ar_1', title: 'Отряд Пассионе (Ранг: Бронза)', desc: 'Бой 4 на 4 против банды Буччеллати', xp: 280, coins: 420, arrows: 12, waves: [
+    [{ id: 'giorno', lvl: 3, stars: 2 }, { id: 'bruno', lvl: 3, stars: 2 }, { id: 'fugo', lvl: 3, stars: 2 }, { id: 'polnareff', lvl: 3, stars: 2 }]
+  ]},
+  { id: 'ar_2', title: 'Крестоносцы Звёздной Пыли (Ранг: Серебро)', desc: 'Бой 4 на 4 против команды Джотаро', xp: 450, coins: 650, arrows: 20, waves: [
+    [{ id: 'jotaro', lvl: 5, stars: 3 }, { id: 'kakyoin', lvl: 5, stars: 3 }, { id: 'joseph', lvl: 5, stars: 3 }, { id: 'polnareff', lvl: 5, stars: 3 }]
+  ]},
+  { id: 'ar_3', title: 'Гонщики Steel Ball Run (Ранг: Золото)', desc: 'Бой 4 на 4 против Джайро, Джонни и Валентайна', xp: 750, coins: 1100, arrows: 32, boss: true, waves: [
+    [{ id: 'gyro', lvl: 6, stars: 3 }, { id: 'johnny', lvl: 6, stars: 3 }, { id: 'valentine', lvl: 6, stars: 4 }, { id: 'weather', lvl: 6, stars: 3 }]
+  ]},
+  { id: 'ar_4', title: 'Боги Вселенной JoJo (Ранг: Реквием)', desc: 'Смертельная битва против ДИО, Дьяволо, Пуччи и Тоору', xp: 1300, coins: 1900, arrows: 55, boss: true, waves: [
+    [{ id: 'dio', lvl: 8, stars: 4 }, { id: 'diavolo', lvl: 8, stars: 4 }, { id: 'pucci', lvl: 8, stars: 4 }, { id: 'tooru', lvl: 8, stars: 5 }]
   ]}
 ];

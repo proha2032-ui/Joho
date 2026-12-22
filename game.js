@@ -468,21 +468,23 @@ function loopBattle() {
   const drawGroup = (list, isEnemy) => {
     const alive = list.filter(x => x.hp > 0);
     alive.forEach((u, i) => {
-      const y = h * 0.72 + (i - (alive.length - 1) / 2) * 34;
-      const x = (isEnemy ? w * 0.73 : w * 0.27) + u.ox;
+      const y = h * 0.54 + i * 56;
+      const stagger = (i % 2 === 0 ? -15 : 15) * (isEnemy ? -1 : 1);
+      const x = (isEnemy ? w * 0.74 : w * 0.26) + stagger + u.ox;
       u.drawX = x; u.drawY = y;
       if (u.standFx > 0) u.standFx--;
-      drawFullFighter(ctx, u.h, x, y, 0.92, isEnemy, tick, u.standFx > 0 || battle.active === u);
+      drawFullFighter(ctx, u.h, x, y, 0.88, isEnemy, tick, u.standFx > 0 || battle.active === u);
       if (isEnemy && i === Math.min(battle.targetIdx, alive.length - 1)) {
         ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.ellipse(x, y + 38, 28, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x, y + 36, 26, 8, 0, 0, Math.PI * 2); ctx.stroke();
       }
       if (battle.active === u) {
         ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.ellipse(x, y + 38, 28, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x, y + 36, 26, 8, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 26, y - 62, 52, 6);
-      ctx.fillStyle = isEnemy ? '#ff1744' : '#00e676'; ctx.fillRect(x - 26, y - 62, 52 * (u.hp / u.maxHp), 6);
+      if (typeof drawStatusBadges === 'function') drawStatusBadges(ctx, u, x, y - 68);
+      ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(x - 24, y - 56, 48, 5);
+      ctx.fillStyle = isEnemy ? '#ff1744' : '#00e676'; ctx.fillRect(x - 24, y - 56, 48 * (u.hp / u.maxHp), 5);
     });
   };
   drawGroup(battle.allies, false);
@@ -490,8 +492,12 @@ function loopBattle() {
 
   battle.fx.forEach((f, idx) => {
     f.life--; f.y -= 1.2;
-    ctx.fillStyle = f.color; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(f.txt, f.x, f.y);
+    if (typeof drawHitImpact === 'function') {
+      drawHitImpact(ctx, f);
+    } else {
+      ctx.fillStyle = f.color; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(f.txt, f.x, f.y);
+    }
     if (f.life <= 0) battle.fx.splice(idx, 1);
   });
   ctx.restore();

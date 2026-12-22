@@ -197,3 +197,37 @@ function initLobbyParticles() {
   }
   animLobby();
 }
+function drawBoosterPackArt(canvas, pack) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const isLeg = pack.guaranteedLegend;
+  const isArrow = pack.costType === 'arrows';
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  if (isLeg) { g.addColorStop(0, '#ff00de'); g.addColorStop(0.5, '#ffd700'); g.addColorStop(1, '#4a0072'); }
+  else if (isArrow) { g.addColorStop(0, '#00e5ff'); g.addColorStop(0.5, '#651fff'); g.addColorStop(1, '#120538'); }
+  else { g.addColorStop(0, '#ff9100'); g.addColorStop(0.5, '#5d4037'); g.addColorStop(1, '#1c0f0a'); }
+
+  // Корпус бустер-пака с зубчатыми краями сверху и снизу
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.roundRect(10, 8, w - 20, h - 16, 6); ctx.fill();
+  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2; ctx.stroke();
+
+  // Блик фольги
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath(); ctx.moveTo(14, 12); ctx.lineTo(w*0.55, 12); ctx.lineTo(w*0.3, h-12); ctx.lineTo(14, h-12); ctx.closePath(); ctx.fill();
+
+  // Эмблема Стрелы Реквиема в центре бустера
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-0.45);
+  ctx.fillStyle = '#fff59d';
+  ctx.strokeStyle = '#07031a'; ctx.lineWidth = 1.5;
+  ctx.fillRect(-18, -2.5, 28, 5); ctx.strokeRect(-18, -2.5, 28, 5);
+  ctx.beginPath(); ctx.moveTo(8, -9); ctx.lineTo(24, 0); ctx.lineTo(8, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = '#fff'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(isLeg ? 'MEGA x10' : (isArrow ? 'REQUIEM' : 'STAND PACK'), w / 2, h - 14);
+}

@@ -438,7 +438,7 @@ function loopBattle() {
 
   ctx.save();
   if (battle.shake > 0.5) ctx.translate((Math.random() - 0.5) * battle.shake, (Math.random() - 0.5) * battle.shake);
-  drawColosseumArena(ctx, w, h, tick, battle.timeInvert);
+  drawEpicArena(ctx, w, h, tick, battle.timeInvert);
 
   const all = [...battle.allies, ...battle.enemies].filter(x => x.hp > 0);
   if (!battle.active && !battle.busy && all.length) {

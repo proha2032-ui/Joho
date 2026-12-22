@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>JoJo: Stand Legends 5.0</title>
+<title>JoJo: Stand Legends 6.0</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=14">
 <style>
   #lobby-fx { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
   #skill-tooltip { position: absolute; bottom: 126px; left: 12px; right: 12px; background: rgba(16,10,44,0.97); border: 2px solid #ffd700; border-radius: 10px; padding: 10px; font-size: 12px; color: #fff; display: none; z-index: 60; box-shadow: 0 4px 20px rgba(0,0,0,0.85); }
@@ -16,6 +16,8 @@
 </head>
 <body>
 <canvas id="lobby-fx"></canvas>
+<input type="file" id="photo-picker" accept="image/*" style="display:none" onchange="handleHeroPhotoUpload(event)">
+
 <div class="top-bar">
   <div class="game-title">JOJO LEGENDS</div>
   <div class="res-group">
@@ -60,8 +62,13 @@
 
 <div id="hero-detail-modal">
   <div class="hd-header"><strong id="hd-name">Герой</strong><button class="hud-ctrl" onclick="closeHeroDetail()">✕</button></div>
-  <div class="hd-hero-box"><canvas id="hd-avatar" width="76" height="92"></canvas><div><div id="hd-meta" style="font-size:12px;color:#ccc"></div></div></div>
-  <div class="hd-stats" id="hd-stats"></div>
+  <div class="hd-stage-wrap">
+    <div class="pedestal-box"><canvas id="hd-avatar" width="126" height="148"></canvas></div>
+    <div style="flex:1">
+      <div id="hd-meta" style="font-size:12px;color:#e1bee7;line-height:1.45;margin-bottom:8px"></div>
+      <div class="hd-stats" id="hd-stats" style="margin-bottom:0"></div>
+    </div>
+  </div>
   <div class="upgrade-row" id="hd-actions"></div>
   <div id="hd-skills"></div>
 </div>
@@ -79,11 +86,11 @@
   <button class="play-btn" onclick="closeModal()">ПРОДОЛЖИТЬ</button>
 </div>
 
-<script src="data.js?v=12"></script>
-<script src="graphics.js?v=12"></script>
-<script src="art_arena.js?v=12"></script>
-<script src="art_stands.js?v=12"></script>
-<script src="art_heroes.js?v=12"></script>
-<script src="game.js?v=12"></script>
+<script src="data.js?v=14"></script>
+<script src="graphics.js?v=14"></script>
+<script src="art_arena.js?v=14"></script>
+<script src="art_stands.js?v=14"></script>
+<script src="art_heroes.js?v=14"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>

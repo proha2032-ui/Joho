@@ -94,6 +94,18 @@ function drawFullFighter(ctx, hero, x, y, scale, flip = false, tick = 0, showSta
     ctx.fillStyle = '#ffcdb2'; ctx.beginPath(); ctx.moveTo(-16, -27); ctx.lineTo(16, -27); ctx.lineTo(11, 2); ctx.lineTo(-11, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#6a0036'; ctx.lineWidth = 1.6; ctx.strokeRect(-13, -25, 26, 25);
     ctx.strokeStyle = '#07031a'; ctx.lineWidth = 1.8;
+ } else if (hero.id === 'gyro') {
+    ctx.fillStyle = '#4e342e';
+    ctx.beginPath(); ctx.ellipse(0, -45, 16, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillRect(-9, -53, 18, 8); ctx.strokeRect(-9, -53, 18, 8);
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(-3, -33, 6, 3);
+  } else if (hero.id === 'johnny') {
+    ctx.fillStyle = '#29b6f6';
+    ctx.beginPath(); ctx.arc(0, -43, 11, Math.PI * 0.9, Math.PI * 2.1); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(4, -50, 3.5, 0, Math.PI * 2); ctx.fill();
+  } else if (hero.id === 'tooru') {
+    ctx.fillStyle = '#1c1c1c';
+    ctx.beginPath(); ctx.arc(0, -45, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 ctx.fillStyle = '#ffcdb2';
   ctx.fillRect(-4, -32, 8, 6);

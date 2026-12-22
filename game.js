@@ -267,30 +267,43 @@ function openPack(packId) {
     state.heroes[h.id].shards += shards;
     drops.push({ h, shards });
   }
-  playSfx('gacha'); saveGame(); updateTopBar(); renderGacha();
+  saveGame(); updateTopBar(); renderGacha();
 
+  const overlay = document.getElementById('gacha-overlay');
   const grid = document.getElementById('loot-grid');
+  const animBox = document.getElementById('gacha-anim-stage');
   grid.innerHTML = '';
-  drops.forEach((d, i) => {
-    const item = document.createElement('div');
-    item.className = 'loot-card ' + RARITY[d.h.rarity].cls;
-    item.style.animationDelay = (i * 0.06) + 's';
-    item.innerHTML = '<div style="font-size:9px;color:' + RARITY[d.h.rarity].color + ';font-weight:900">' + RARITY[d.h.rarity].label + '</div>' +
-      '<div style="font-size:13px;font-weight:900;margin:4px 0">' + d.h.name + '</div>' +
-      '<div style="font-size:10px;color:#ccc">' + d.h.stand + '</div>' +
-      '<div style="font-size:12px;color:#ffd700;font-weight:bold;margin-top:4px">+' + d.shards + ' осколков</div>';
-    grid.appendChild(item);
-  });
-  document.getElementById('gacha-overlay').style.display = 'flex';
+  grid.style.display = 'none';
+  animBox.style.display = 'flex';
+  overlay.style.display = 'flex';
+  playSfx('timestop');
+
+  setTimeout(() => {
+    playSfx('gacha');
+    animBox.style.display = 'none';
+    grid.style.display = 'grid';
+    drops.forEach((d, i) => {
+      const item = document.createElement('div');
+      item.className = 'loot-card ' + RARITY[d.h.rarity].cls;
+      item.style.animationDelay = (i * 0.08) + 's';
+      item.innerHTML = '<div style="font-size:9px;color:' + RARITY[d.h.rarity].color + ';font-weight:900">' + RARITY[d.h.rarity].label + '</div>' +
+        '<div style="font-size:13px;font-weight:900;margin:4px 0">' + d.h.name + '</div>' +
+        '<div style="font-size:10px;color:#ccc">' + d.h.stand + '</div>' +
+        '<div style="font-size:12px;color:#ffd700;font-weight:bold;margin-top:4px">+' + d.shards + ' осколков</div>';
+      grid.appendChild(item);
+    });
+  }, 850);
 }
 function closeGacha() { document.getElementById('gacha-overlay').style.display = 'none'; }
+
 function startBattle(stage, isTrial) {
   playSfx('click');
+  startJoJoMusic();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('battle-screen').classList.add('active');
   const canvas = document.getElementById('battle-canvas');
   canvas.width = canvas.clientWidth || window.innerWidth;
-  canvas.height = canvas.clientHeight || (window.innerHeight - 150);
+  canvas.height = canvas.clientHeight || (window.innerHeight - 160);
   battle = {
     stage, isTrial, wave: 0, allies: Array(0), enemies: Array(0),
     active: null, targetIdx: 0, fx: Array(0), shake: 0, timeInvert: 0, busy: false, aiTimer: 0
@@ -299,7 +312,6 @@ function startBattle(stage, isTrial) {
   if (animId) cancelAnimationFrame(animId);
   loopBattle();
 }
-
 function loadWave() {
   const w = battle.stage.waves[battle.wave];
   const allyIds = state.squad.length ? state.squad : ['jotaro'];
@@ -320,8 +332,17 @@ function loadWave() {
 
 function toggleAuto() { autoBattle = !autoBattle; document.getElementById('btn-auto').classList.toggle('on', autoBattle); }
 function toggleSpeed() { battleSpeed = battleSpeed === 1 ? 2 : 1; document.getElementById('btn-speed').textContent = 'x' + battleSpeed; }
-function toggleSound() { soundEnabled = !soundEnabled; document.getElementById('btn-sound').classList.toggle('on', soundEnabled); }
-function retreatBattle() { if (animId) cancelAnimationFrame(animId); battle = null; switchTab('campaign', document.querySelector('.nav-btn')); }
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('btn-sound').classList.toggle('on', soundEnabled);
+  if (soundEnabled && battle) startJoJoMusic(); else stopJoJoMusic();
+}
+function retreatBattle() {
+  stopJoJoMusic();
+  if (animId) cancelAnimationFrame(animId);
+  battle = null;
+  switchTab('campaign', document.querySelector('.nav-btn'));
+}
 function spawnFx(x, y, color, txt) { battle.fx.push({ x, y, color, txt, life: 36 }); }
 
 function useSkill(skIdx) {
@@ -329,14 +350,15 @@ function useSkill(skIdx) {
   if (!u || u.side !== 'ally' || battle.busy || u.cd[skIdx] > 0) return;
   const sk = u.h.skills[skIdx];
   if (u.hs.stars < sk.reqStar) return;
+  document.getElementById('skill-tooltip').style.display = 'none';
   executeSkill(u, sk, skIdx);
 }
 
 function executeSkill(u, sk, skIdx) {
   battle.busy = true;
   u.cd[skIdx] = sk.cd;
-  u.standFx = 36;
-  u.ox = u.side === 'ally' ? 36 : -36;
+  u.standFx = 38;
+  u.ox = u.side === 'ally' ? 38 : -38;
   const foes = (u.side === 'ally' ? battle.enemies : battle.allies).filter(x => x.hp > 0);
   const mates = (u.side === 'ally' ? battle.allies : battle.enemies).filter(x => x.hp > 0);
   if (!foes.length) return;
@@ -356,9 +378,8 @@ function executeSkill(u, sk, skIdx) {
     t.shield -= absorbed;
     t.hp = Math.max(0, t.hp - (dmg - absorbed));
     if (u.h.id === 'dio') u.hp = Math.min(u.maxHp, u.hp + Math.round(dmg * 0.15));
-    spawnFx(t.drawX, t.drawY - 20, u.h.standColor, '-' + dmg);
+    spawnFx(t.drawX, t.drawY - 22, u.h.standColor, '-' + dmg);
   };
-
   if (sk.type === 'single' || sk.type === 'single_haste') hit(mainTarget, mult);
   else if (sk.type === 'stun') { hit(mainTarget, mult); mainTarget.stun = 1; }
   else if (sk.type === 'aoe' || sk.type === 'aoe_heal' || sk.type === 'aoe_shield' || sk.type === 'aoe_buff') foes.forEach(f => hit(f, mult));
@@ -366,7 +387,7 @@ function executeSkill(u, sk, skIdx) {
   else if (sk.type === 'poison') { hit(mainTarget, mult); mainTarget.poison = 3; }
   else if (sk.type === 'aoe_poison') foes.forEach(f => { hit(f, mult); f.poison = 3; });
 
-  if (sk.type.includes('heal')) mates.forEach(m => { const hAmt = Math.round(u.maxHp * 0.25); m.hp = Math.min(m.maxHp, m.hp + hAmt); spawnFx(m.drawX, m.drawY - 26, '#00e676', '+' + hAmt); });
+  if (sk.type.includes('heal')) mates.forEach(m => { const hAmt = Math.round(u.maxHp * 0.25); m.hp = Math.min(m.maxHp, m.hp + hAmt); spawnFx(m.drawX, m.drawY - 28, '#00e676', '+' + hAmt); });
   if (sk.type.includes('shield')) mates.forEach(m => { m.shield += Math.round(u.maxHp * 0.22); });
   if (sk.type.includes('buff')) mates.forEach(m => { m.buff = Math.min(2, m.buff + 1); });
 
@@ -376,11 +397,12 @@ function executeSkill(u, sk, skIdx) {
     checkBattleState();
   }, 420 / battleSpeed);
 }
+
 function checkBattleState() {
   const aliveEnemies = battle.enemies.filter(e => e.hp > 0);
   const aliveAllies = battle.allies.filter(a => a.hp > 0);
   if (!aliveAllies.length) {
-    cancelAnimationFrame(animId);
+    stopJoJoMusic(); cancelAnimationFrame(animId);
     showModal('ПОРАЖЕНИЕ', 'Прокачай героев в гаче или усиль навыки в окне бойца.');
     return;
   }
@@ -388,7 +410,7 @@ function checkBattleState() {
     if (battle.wave + 1 < battle.stage.waves.length) {
       battle.wave++; loadWave();
     } else {
-      cancelAnimationFrame(animId);
+      stopJoJoMusic(); cancelAnimationFrame(animId);
       state.coins += battle.stage.coins; state.arrows += battle.stage.arrows; state.xp += battle.stage.xp;
       if (!battle.isTrial && battle.stage.id > state.cleared) state.cleared = battle.stage.id;
       playSfx('gacha'); saveGame(); updateTopBar();
@@ -401,21 +423,55 @@ function renderSkillPanel() {
   const u = battle.active;
   const row = document.getElementById('skills-row');
   const lbl = document.getElementById('active-turn-lbl');
+  const tip = document.getElementById('skill-tooltip');
+  tip.style.display = 'none';
   row.innerHTML = '';
   if (!u || u.side !== 'ally') { lbl.textContent = 'Ход противника...'; return; }
-  lbl.innerHTML = '<span>Ход: <strong style="color:#fff">' + u.h.name + '</strong></span><span>Тап по врагу = цель</span>';
+  lbl.innerHTML = '<span>Ход: <strong style="color:#fff">' + u.h.name + '</strong></span><span style="font-size:10px;color:#bbb">Зажми иконку = описание</span>';
+
   u.h.skills.forEach((sk, i) => {
     const locked = u.hs.stars < sk.reqStar;
     const cd = u.cd[i] || 0;
     const btn = document.createElement('button');
     btn.className = 'skill-btn';
     btn.disabled = locked || cd > 0 || battle.busy;
-    btn.innerHTML = '<span class="sk-name">' + sk.name + '</span><span class="sk-desc">' + (locked ? sk.reqStar + '★' : sk.desc) + '</span>' + (cd > 0 ? '<div class="cd-badge">' + cd + '</div>' : '');
-    btn.onclick = () => useSkill(i);
+
+    const cvs = document.createElement('canvas');
+    cvs.width = 38; cvs.height = 38;
+    cvs.style.cssText = 'border-radius:8px;border:1px solid #ffd700;display:block;margin:0 auto';
+    btn.appendChild(cvs);
+    if (typeof drawSkillArtIcon === 'function') drawSkillArtIcon(cvs, sk, u.h.standColor);
+
+    const nm = document.createElement('span');
+    nm.className = 'sk-name';
+    nm.style.marginTop = '4px';
+    nm.textContent = locked ? (sk.reqStar + '★') : sk.name.split(' ')[0];
+    btn.appendChild(nm);
+
+    if (cd > 0) {
+      const badge = document.createElement('div');
+      badge.className = 'cd-badge';
+      badge.textContent = cd;
+      btn.appendChild(badge);
+    }
+
+    let holdTimer = null, didHold = false;
+    btn.addEventListener('touchstart', () => {
+      didHold = false;
+      holdTimer = setTimeout(() => {
+        didHold = true;
+        tip.innerHTML = '<strong style="color:#ffd700">' + sk.name + '</strong> (КД: ' + sk.cd + ' ход.)<br>' + sk.desc + (locked ? ' • Требуется ' + sk.reqStar + '★' : '');
+        tip.style.display = 'block';
+      }, 240);
+    });
+    btn.addEventListener('touchend', e => {
+      clearTimeout(holdTimer);
+      if (didHold) { e.preventDefault(); tip.style.display = 'none'; }
+    });
+    btn.onclick = () => { if (!didHold) useSkill(i); };
     row.appendChild(btn);
   });
 }
-
 document.getElementById('battle-canvas').addEventListener('touchstart', e => {
   if (!battle) return;
   const rect = e.target.getBoundingClientRect();
@@ -492,12 +548,7 @@ function loopBattle() {
 
   battle.fx.forEach((f, idx) => {
     f.life--; f.y -= 1.2;
-    if (typeof drawHitImpact === 'function') {
-      drawHitImpact(ctx, f);
-    } else {
-      ctx.fillStyle = f.color; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(f.txt, f.x, f.y);
-    }
+    if (typeof drawHitImpact === 'function') drawHitImpact(ctx, f);
     if (f.life <= 0) battle.fx.splice(idx, 1);
   });
   ctx.restore();
@@ -519,3 +570,4 @@ function closeModal() {
 loadSave();
 updateTopBar();
 renderCampaign();
+if (typeof initLobbyParticles === 'function') initLobbyParticles();

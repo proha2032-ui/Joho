@@ -1,153 +1,238 @@
-const PIXEL_HERO_BASE = [
-  "......HHHHHH......",
-  ".....HHHHHHHH.....",
-  "....HHHHHHHHHH....",
-  "....HSSSSSSSSHH...",
-  "....HSSESSSESHH...",
-  "....HSSSSSSSSHH...",
-  ".....SSSSSSSS.....",
-  "......SSSSSS......",
-  "....BBBBBBBBBB....",
-  "...BBBBCCCCBBBB...",
-  "..BBBBBCCCCBBBBB..",
-  "..SSBBBCCCCBBBSS..",
-  "..SSBBBBBBBBBBSS..",
-  "....BBBBBBBBBB....",
-  "....LLLL..LLLL....",
-  "...LLLL....LLLL...",
-  "...LLLL....LLLL...",
-  "..FFFF......FFFF.."
-];
-
-const HERO_PALETTES = {
-  jotaro:    { H: '#140b38', S: '#ffcdb2', E: '#00e5ff', B: '#1a237e', C: '#ffd700', L: '#120836', F: '#0d0d12', hat: 'cap', coat: '#120836' },
-  dio:       { H: '#ffea00', S: '#ffcdb2', E: '#ff1744', B: '#fbc02d', C: '#00e676', L: '#f57f17', F: '#ffd700', hat: 'dio', coat: '#d4a017' },
-  giorno:    { H: '#ffd700', S: '#ffcdb2', E: '#00e676', B: '#ad1457', C: '#ffcdb2', L: '#ec407a', F: '#1a237e', hat: 'rolls', coat: '#ad1457' },
-  josuke:    { H: '#1a1a2e', S: '#ffcdb2', E: '#40c4ff', B: '#311b92', C: '#ffd700', L: '#1a237e', F: '#111111', hat: 'pomp' },
-  joseph:    { H: '#5d4037', S: '#ffcdb2', E: '#00e676', B: '#4e342e', C: '#00e676', L: '#3e2723', F: '#1b5e20', hat: 'fedora' },
-  kakyoin:   { H: '#d50000', S: '#ffcdb2', E: '#e040fb', B: '#1b5e20', C: '#ffd700', L: '#008e46', F: '#111111', hat: 'nori' },
-  polnareff: { H: '#eceff1', S: '#ffcdb2', E: '#40c4ff', B: '#263238', C: '#ffcdb2', L: '#263238', F: '#111111', hat: 'tower' },
-  avdol:     { H: '#111111', S: '#6d4c41', E: '#ff6d00', B: '#b71c1c', C: '#ffd700', L: '#eceff1', F: '#5d4037', hat: 'band', coat: '#b71c1c' },
-  iggy:      { H: '#212121', S: '#ffffff', E: '#ffd700', B: '#212121', C: '#ffffff', L: '#212121', F: '#212121', dog: true },
-  okuyasu:   { H: '#111111', S: '#ffcdb2', E: '#40c4ff', B: '#1a237e', C: '#ffd700', L: '#1a237e', F: '#111111', hat: 'pomp' },
-  mista:     { H: '#1565c0', S: '#ffcdb2', E: '#ffd700', B: '#1565c0', C: '#ff1744', L: '#1a237e', F: '#263238', hat: 'beanie' },
-  bruno:     { H: '#111111', S: '#ffcdb2', E: '#448aff', B: '#eceff1', C: '#111111', L: '#eceff1', F: '#111111', hat: 'bob', coat: '#eceff1' },
-  fugo:      { H: '#eceff1', S: '#ffcdb2', E: '#aa00ff', B: '#b71c1c', C: '#111111', L: '#b71c1c', F: '#111111', hat: 'bob' },
-  kira:      { H: '#fdd835', S: '#ffcdb2', E: '#f48fb1', B: '#4a148c', C: '#1a237e', L: '#4a148c', F: '#111111' },
-  diavolo:   { H: '#e91e63', S: '#ffcdb2', E: '#00e676', B: '#ffcdb2', C: '#880e4f', L: '#263238', F: '#111111', hat: 'long' },
-  pucci:     { H: '#ffffff', S: '#6d4c41', E: '#00e5ff', B: '#311b92', C: '#ffd700', L: '#1a0b38', F: '#111111', coat: '#311b92' },
-  valentine: { H: '#ffd700', S: '#ffcdb2', E: '#80d8ff', B: '#ad1457', C: '#ffffff', L: '#f48fb1', F: '#111111', hat: 'curls', coat: '#ad1457' },
-  weather:   { H: '#ffffff', S: '#ffcdb2', E: '#4fc3f7', B: '#1565c0', C: '#eceff1', L: '#1565c0', F: '#111111', hat: 'fluffy' },
-  gyro:      { H: '#4e342e', S: '#ffcdb2', E: '#76ff03', B: '#311b92', C: '#76ff03', L: '#1a237e', F: '#3e2723', hat: 'cowboy', coat: '#311b92' },
-  johnny:    { H: '#29b6f6', S: '#ffcdb2', E: '#ff80ab', B: '#1976d2', C: '#ffffff', L: '#1976d2', F: '#111111', hat: 'beanie' },
-  tooru:     { H: '#1c1c1c', S: '#ffcdb2', E: '#ff5252', B: '#37474f', C: '#ff1744', L: '#263238', F: '#111111', hat: 'afro' }
-};
-
-function drawPixelMatrix(ctx, matrix, palette, pxSize, ox, oy) {
-  const rows = matrix.length, cols = matrix[0].length;
-  // Чёрный 1-пиксельный контур вокруг спрайта
-  ctx.fillStyle = '#070312';
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (matrix[r][c] !== '.') {
-        ctx.fillRect(ox + (c - 1) * pxSize, oy + r * pxSize, pxSize * 3, pxSize);
-        ctx.fillRect(ox + c * pxSize, oy + (r - 1) * pxSize, pxSize, pxSize * 3);
-      }
-    }
-  }
-  // Цветные пиксели
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const ch = matrix[r][c];
-      if (ch !== '.' && palette[ch]) {
-        ctx.fillStyle = palette[ch];
-        ctx.fillRect(ox + c * pxSize, oy + r * pxSize, pxSize, pxSize);
-      }
-    }
-  }
-}
 function drawFullFighter(ctx, hero, x, y, scale, flip = false, tick = 0, showStand = false) {
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.translate(Math.round(x), Math.round(y));
+  ctx.translate(x, y);
   ctx.scale(flip ? -scale : scale, scale);
 
-  const bob = Math.round(Math.sin(tick * 0.12)) * 2;
-  const p = 3; // размер одного ретро-пикселя
+  const breathe = Math.sin(tick * 0.09) * 2.2;
+  const capeWave = Math.sin(tick * 0.15) * 6;
+  const skinColor = (hero.id === 'pucci' || hero.id === 'avdol') ? '#795548' : '#ffd5bd';
+  const skinShade = (hero.id === 'pucci' || hero.id === 'avdol') ? '#4e342e' : '#e0a98d';
 
-  // Пиксельная тень под ногами
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
-  ctx.fillRect(-21, 34, 42, 6);
-  ctx.fillRect(-15, 32, 30, 10);
+  // Мягкая тень под персонажем
+  const shadow = ctx.createRadialGradient(0, 38, 2, 0, 38, 30);
+  shadow.addColorStop(0, 'rgba(0,0,0,0.82)');
+  shadow.addColorStop(1, 'transparent');
+  ctx.fillStyle = shadow;
+  ctx.beginPath(); ctx.ellipse(0, 38, 30, 8.5, 0, 0, Math.PI * 2); ctx.fill();
 
+  // Отрисовка стенда за спиной / в атаке
   if (typeof drawAnatomicStand === 'function') {
     drawAnatomicStand(ctx, hero, tick, showStand);
   }
 
-  const pal = HERO_PALETTES[hero.id] || HERO_PALETTES.jotaro;
-  ctx.translate(0, bob);
+  ctx.strokeStyle = '#07031a';
+  ctx.lineWidth = 2;
 
-  // Пиксельный пёс Игги
-  if (pal.dog) {
-    const dogGrid = [
-      "...HH......HH...",
-      "...HHH....HHH...",
-      "...HHHHHHHHHH...",
-      "...HSSHHHHSSH...",
-      "...HSSESSSESH...",
-      "....SSSSSSSS....",
-      "..BBBBBBBBBBBB..",
-      ".BBBBSSSSSSBBBB.",
-      ".BBBBSSSSSSBBBB.",
-      "..BB..BB..BB..BB"
-    ];
-    drawPixelMatrix(ctx, dogGrid, pal, p, -24, 4);
+  // Уникальная аниме-модель бостон-терьера Игги
+  if (hero.id === 'iggy') {
+    ctx.translate(0, 12 + breathe);
+    ctx.fillStyle = '#1c1c1c';
+    ctx.beginPath(); ctx.ellipse(-2, 10, 16, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(4, 12, 8.5, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1c1c1c';
+    ctx.fillRect(-12, 16, 5.5, 10); ctx.fillRect(4, 16, 5.5, 10);
+    ctx.beginPath(); ctx.arc(10, -2, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(14, 1, 6.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1c1c1c';
+    ctx.beginPath(); ctx.moveTo(4, -10); ctx.lineTo(0, -24); ctx.lineTo(9, -12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(13, -10); ctx.lineTo(18, -24); ctx.lineTo(18, -10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(12, -4, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(13.2, -4, 1.8, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     return;
   }
 
-  // Плащи для владельцев
-  if (pal.coat) {
-    const wave = Math.round(Math.sin(tick * 0.16)) * 3;
-    ctx.fillStyle = '#070312';
-    ctx.fillRect(-27 + wave, -6, 12, 36);
-    ctx.fillStyle = pal.coat;
-    ctx.fillRect(-24 + wave, -3, 9, 30);
+  // Развевающиеся плащи и пальто
+  if (['jotaro', 'dio', 'giorno', 'bruno', 'gyro', 'valentine', 'pucci', 'avdol'].includes(hero.id)) {
+    const cGrad = ctx.createLinearGradient(-10, -24, -30, 32);
+    cGrad.addColorStop(0, hero.id === 'jotaro' ? '#1a0e4a' : (hero.id === 'dio' ? '#f57f17' : (hero.id === 'gyro' ? '#4527a0' : hero.color)));
+    cGrad.addColorStop(1, '#09031a');
+    ctx.fillStyle = cGrad;
+    ctx.beginPath();
+    ctx.moveTo(-9, -22 + breathe);
+    ctx.quadraticCurveTo(-25, 2, -31 + capeWave, 32);
+    ctx.lineTo(-9, 27);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
   }
 
-  // Основное пиксельное тело чиби-бойца
-  drawPixelMatrix(ctx, PIXEL_HERO_BASE, pal, p, -27, -24);
+  // Ноги в фирменной стойке JoJo
+  const legColor = hero.id === 'dio' ? '#fbc02d' : (hero.id === 'kakyoin' ? '#008e46' : (hero.id === 'giorno' ? '#ec407a' : (hero.id === 'bruno' ? '#eceff1' : (hero.id === 'valentine' ? '#f48fb1' : '#14112b'))));
+  ctx.fillStyle = legColor;
+  ctx.beginPath(); ctx.moveTo(-13, 5); ctx.lineTo(-3, 5); ctx.lineTo(-6, 21); ctx.lineTo(-15, 36); ctx.lineTo(-21, 36); ctx.lineTo(-14, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2, 5); ctx.lineTo(13, 5); ctx.lineTo(16, 21); ctx.lineTo(18, 36); ctx.lineTo(10, 36); ctx.lineTo(7, 21); ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Уникальные пиксельные шляпы и причёски поверх головы
-  ctx.fillStyle = '#070312';
-  if (pal.hat === 'cap') {
-    ctx.fillRect(6, -15, 18, 6);
-    ctx.fillStyle = pal.H; ctx.fillRect(6, -13, 15, 3);
-    ctx.fillStyle = '#ffd700'; ctx.fillRect(3, -21, 6, 4);
-  } else if (pal.hat === 'rolls') {
-    ctx.fillRect(-3, -30, 21, 9);
-    ctx.fillStyle = '#ffd700';
-    ctx.fillRect(0, -27, 4, 4); ctx.fillRect(6, -27, 4, 4); ctx.fillRect(12, -27, 4, 4);
-  } else if (pal.hat === 'pomp') {
-    ctx.fillRect(-9, -33, 27, 12);
-    ctx.fillStyle = pal.H; ctx.fillRect(-6, -30, 21, 9);
-  } else if (pal.hat === 'tower') {
-    ctx.fillRect(-12, -42, 24, 21);
-    ctx.fillStyle = '#eceff1'; ctx.fillRect(-9, -39, 18, 18);
-  } else if (pal.hat === 'fedora' || pal.hat === 'cowboy') {
-    ctx.fillRect(-24, -21, 48, 6);
-    ctx.fillStyle = pal.H; ctx.fillRect(-21, -19, 42, 3);
-  } else if (pal.hat === 'fluffy' || pal.hat === 'afro') {
-    ctx.fillRect(-21, -33, 42, 18);
-    ctx.fillStyle = pal.H; ctx.fillRect(-18, -30, 36, 15);
-  } else if (pal.hat === 'curls') {
-    ctx.fillStyle = '#ffd700';
-    ctx.fillRect(-18, -27, 36, 12);
-  } else if (pal.hat === 'band') {
-    ctx.fillStyle = '#ffd700'; ctx.fillRect(-15, -18, 30, 3);
-  } else if (pal.hat === 'beanie') {
-    ctx.fillStyle = pal.C; ctx.fillRect(-15, -18, 30, 3);
+  // Обувь с бликом
+  ctx.fillStyle = '#0d0d12';
+  ctx.beginPath(); ctx.moveTo(-22, 36); ctx.lineTo(-12, 36); ctx.lineTo(-11, 32); ctx.lineTo(-20, 32); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9, 36); ctx.lineTo(22, 36); ctx.lineTo(19, 32); ctx.lineTo(9, 32); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  ctx.translate(0, breathe);
+
+  // Пояс с золотой пряжкой
+  ctx.fillStyle = '#ffd700';
+  ctx.fillRect(-12.5, 2, 25, 4.5); ctx.strokeRect(-12.5, 2, 25, 4.5);
+
+  // Объёмный торс костюма
+  const torsoGrad = ctx.createLinearGradient(-16, -26, 16, 4);
+  torsoGrad.addColorStop(0, hero.color);
+  torsoGrad.addColorStop(0.7, '#1a0a3d');
+  torsoGrad.addColorStop(1, '#090418');
+  ctx.fillStyle = torsoGrad;
+  ctx.beginPath(); ctx.moveTo(-16, -26); ctx.lineTo(16, -26); ctx.lineTo(11.5, 2); ctx.lineTo(-11.5, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Воротник и индивидуальные детали костюмов
+  ctx.fillStyle = '#ffd700';
+  ctx.beginPath(); ctx.moveTo(-6, -26); ctx.lineTo(0, -19); ctx.lineTo(6, -26); ctx.fill();
+
+  if (hero.id === 'jotaro') {
+    ctx.beginPath(); ctx.moveTo(3, -23); ctx.quadraticCurveTo(10, -19, 15, -22); ctx.lineWidth = 3.2; ctx.strokeStyle = '#ffd700'; ctx.stroke();
+    ctx.strokeStyle = '#07031a'; ctx.lineWidth = 2;
+  } else if (hero.id === 'dio') {
+    ctx.fillStyle = '#181818'; ctx.fillRect(-6.5, -24, 13, 14);
+    ctx.fillStyle = '#00e676'; ctx.beginPath(); ctx.arc(8, -14, 3.8, 0, Math.PI * 2); ctx.fill();
+  } else if (hero.id === 'pucci') {
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(4, -22, 3, 15); ctx.fillRect(0, -17, 11, 3);
+  } else if (hero.id === 'avdol') {
+    ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(5, -16, 4, 0, Math.PI * 2); ctx.fill();
+  } else if (hero.id === 'mista') {
+    ctx.fillStyle = '#ff1744'; ctx.fillRect(-13, -24, 26, 4.5); ctx.fillRect(-3, -24, 6, 24);
+  } else if (hero.id === 'okuyasu') {
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(4, -22, 5, 5); ctx.fillRect(-7, -22, 5, 5);
+  } else if (hero.id === 'valentine') {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(2, -24, 7, 13);
+  } else if (hero.id === 'gyro') {
+    ctx.fillStyle = '#76ff03'; ctx.beginPath(); ctx.arc(-9, 3, 4.6, 0, Math.PI * 2); ctx.arc(9, 3, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'johnny') {
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-5, -16, 2.8, 0, Math.PI * 2); ctx.arc(6, -10, 2.8, 0, Math.PI * 2); ctx.fill();
+  } else if (hero.id === 'tooru') {
+    ctx.fillStyle = '#d7ccc8'; ctx.beginPath(); ctx.arc(-15, -22, 5, 0, Math.PI * 2); ctx.arc(15, -22, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff1744'; ctx.fillRect(-10, -25, 20, 5.5);
+  } else if (hero.id === 'giorno') {
+    ctx.fillStyle = skinColor; ctx.beginPath(); ctx.ellipse(5, -13, 4.5, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1565c0'; ctx.beginPath(); ctx.arc(-6, -17, 3.2, 0, Math.PI * 2); ctx.fill();
+  } else if (hero.id === 'bruno') {
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(-16, -26); ctx.lineTo(16, -26); ctx.lineTo(11.5, 2); ctx.lineTo(-11.5, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-5, -16, 2.8, 0, Math.PI * 2); ctx.arc(3, -8, 2.8, 0, Math.PI * 2); ctx.fill();
+  } else if (hero.id === 'diavolo') {
+    ctx.fillStyle = skinColor; ctx.beginPath(); ctx.moveTo(-15, -25); ctx.lineTo(15, -25); ctx.lineTo(11, 2); ctx.lineTo(-11, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#880e4f'; ctx.lineWidth = 1.6; ctx.strokeRect(-12, -23, 24, 23);
+    ctx.strokeStyle = '#07031a'; ctx.lineWidth = 2;
   }
+    // Шея с тенью
+  ctx.fillStyle = skinShade;
+  ctx.fillRect(-4, -30, 8, 5);
+
+  // Укрупнённая аниме-голова (чиби-стиль)
+  ctx.fillStyle = skinColor;
+  ctx.beginPath();
+  ctx.moveTo(-11.5, -49); ctx.lineTo(11.5, -49);
+  ctx.lineTo(10.5, -35); ctx.lineTo(1.5, -28); ctx.lineTo(-10.5, -35);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Фирменные тени-штрихи Араки на скулах и подбородке
+  ctx.strokeStyle = skinShade; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(-6, -35); ctx.lineTo(-3, -32); ctx.moveTo(-3, -36); ctx.lineTo(0, -33); ctx.stroke();
+
+  // Детализированные аниме-глаза со зрачками и белыми бликами
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(4.5, -40, 4.2, 2.8, -0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#07031a'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.fillStyle = hero.standColor;
+  ctx.beginPath(); ctx.arc(5.5, -40, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#07031a';
+  ctx.beginPath(); ctx.arc(5.8, -40, 1.1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(4.8, -40.8, 0.9, 0, Math.PI * 2); ctx.fill();
+
+  // Нахмуренная бровь и волевой рот
+  ctx.strokeStyle = '#07031a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, -44.5); ctx.lineTo(9.5, -42.5); ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(1.5, -33); ctx.lineTo(6.5, -33.5); ctx.stroke();
+
+  // Уникальные многослойные причёски и шляпы
+  ctx.strokeStyle = '#07031a'; ctx.lineWidth = 2;
+  if (hero.id === 'jotaro') {
+    ctx.fillStyle = '#140b38';
+    ctx.beginPath(); ctx.moveTo(-13, -46); ctx.lineTo(-11, -56); ctx.lineTo(13, -56); ctx.lineTo(13, -46); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillRect(5, -48, 15, 4);
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(1, -54, 6.5, 4.5);
+  } else if (hero.id === 'dio') {
+    ctx.fillStyle = '#ffea00';
+    ctx.beginPath(); ctx.moveTo(-14, -44); ctx.lineTo(-5, -60); ctx.lineTo(3, -54); ctx.lineTo(16, -53); ctx.lineTo(10, -43); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#00e676'; ctx.beginPath(); ctx.arc(4, -47, 2.5, 0, Math.PI * 2); ctx.fill();
+  } else if (hero.id === 'kakyoin') {
+    ctx.fillStyle = '#d50000';
+    ctx.beginPath(); ctx.arc(-1, -46, 12, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, -47); ctx.quadraticCurveTo(18, -37, 15, -27); ctx.lineTo(7, -33); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'joseph') {
+    ctx.fillStyle = '#5d4037';
+    ctx.fillRect(-13.5, -54, 27, 7); ctx.strokeRect(-13.5, -54, 27, 7);
+    ctx.fillRect(-20, -48, 40, 3.5);
+  } else if (hero.id === 'giorno') {
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath(); ctx.arc(-1, -46, 12, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(2, -52, 4.6, 0, Math.PI * 2); ctx.arc(9.5, -50, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'josuke') {
+    ctx.fillStyle = '#1a1a2e';
+    ctx.beginPath(); ctx.roundRect(-12.5, -57, 31, 12, 5); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'polnareff') {
+    ctx.fillStyle = '#eceff1';
+    ctx.beginPath(); ctx.moveTo(-9, -47); ctx.lineTo(-10, -68); ctx.lineTo(10, -68); ctx.lineTo(9, -47); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'bruno') {
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.arc(0, -45, 12.5, Math.PI * 0.85, Math.PI * 2.15); ctx.fill();
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(-5, -52, 3, 3); ctx.fillRect(2, -52, 3, 3);
+  } else if (hero.id === 'fugo') {
+    ctx.fillStyle = '#eceff1';
+    ctx.beginPath(); ctx.arc(0, -46, 12.5, Math.PI * 0.9, Math.PI * 2.1); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'kira') {
+    ctx.fillStyle = '#fdd835';
+    ctx.beginPath(); ctx.moveTo(-12.5, -45); ctx.lineTo(-10, -57); ctx.lineTo(11, -56); ctx.lineTo(11, -45); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'diavolo') {
+    ctx.fillStyle = '#e91e63';
+    ctx.beginPath(); ctx.arc(-2, -45, 13, Math.PI * 0.8, Math.PI * 2.1); ctx.fill(); ctx.stroke();
+    ctx.fillRect(-14.5, -45, 7, 24);
+  } else if (hero.id === 'pucci') {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(0, -47, 12.5, Math.PI * 0.9, Math.PI * 2.1); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'valentine') {
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath(); ctx.arc(-6, -50, 8, 0, Math.PI * 2); ctx.arc(3, -52, 8.5, 0, Math.PI * 2); ctx.arc(10, -47, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'weather') {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(0, -53, 16.5, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'gyro') {
+    ctx.fillStyle = '#4e342e';
+    ctx.beginPath(); ctx.ellipse(0, -48, 18, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillRect(-10, -57, 20, 9); ctx.strokeRect(-10, -57, 20, 9);
+  } else if (hero.id === 'johnny') {
+    ctx.fillStyle = '#29b6f6';
+    ctx.beginPath(); ctx.arc(0, -46, 12.5, Math.PI * 0.9, Math.PI * 2.1); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'tooru') {
+    ctx.fillStyle = '#1c1c1c';
+    ctx.beginPath(); ctx.arc(0, -50, 15.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (hero.id === 'avdol') {
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-2, -46, 12.5, Math.PI * 0.8, Math.PI * 2.1); ctx.fill();
+    ctx.fillStyle = '#ffd700'; ctx.fillRect(-11.5, -48, 23, 4.5);
+  } else if (hero.id === 'mista') {
+    ctx.fillStyle = '#1565c0'; ctx.beginPath(); ctx.arc(0, -46, 12.5, Math.PI * 0.85, Math.PI * 2.15); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff1744'; ctx.fillRect(-9, -49, 18, 3.5);
+    ctx.fillStyle = '#eceff1'; ctx.fillRect(16, -19, 13, 5.2); ctx.strokeRect(16, -19, 13, 5.2);
+  } else if (hero.id === 'okuyasu') {
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.moveTo(-9, -47); ctx.lineTo(-4, -60); ctx.lineTo(10, -57); ctx.lineTo(9, -47); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  // Передняя рука в боевой позе
+  ctx.fillStyle = hero.color;
+  ctx.beginPath(); ctx.roundRect(-2, -22, 8.5, 11, 3); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(4, -17, 12.5, 6.8, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = skinColor;
+  ctx.beginPath(); ctx.arc(17.5, -14, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
   ctx.restore();
 }

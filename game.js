@@ -1,4 +1,4 @@
-aconstconst SAVE_KEY = 'jojo_legends_4_save';
+const SAVE_KEY = 'jojo_legends_4_save';
 let state = { coins: 1200, arrows: 45, xp: 0, cleared: 0, towerFloor: 1, squad: ['jotaro', 'kakyoin', 'giorno', 'polnareff'], heroes: {}, customImgs: {} };
 let activeDetailId = null, autoBattle = false, battleSpeed = 1, battle = null, animId = null, tick = 0, pedestalAnim = null, activeModeView = 'hub';
 const loadedCustomImgs = {};

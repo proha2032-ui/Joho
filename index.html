@@ -3,15 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>JoJo: Stand Legends 8.0</title>
+<title>JoJo: Stand Legends 9.0</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=20">
 <style>
   #lobby-fx { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
   #skill-tooltip { position: absolute; bottom: 126px; left: 12px; right: 12px; background: rgba(16,10,44,0.97); border: 2px solid #ffd700; border-radius: 10px; padding: 10px; font-size: 12px; color: #fff; display: none; z-index: 60; box-shadow: 0 4px 20px rgba(0,0,0,0.85); }
   #gacha-anim-stage { display: none; flex-direction: column; align-items: center; justify-content: center; height: 220px; }
   .arrow-spin { font-size: 76px; animation: pulseArrow 0.85s ease-in-out infinite; filter: drop-shadow(0 0 24px #ffd700); }
   @keyframes pulseArrow { 0% { transform: scale(0.7) rotate(-15deg); } 50% { transform: scale(1.25) rotate(10deg); } 100% { transform: scale(0.9) rotate(-5deg); } }
+  #story-overlay { position: fixed; inset: 0; background: rgba(5, 2, 16, 0.92); z-index: 80; display: none; flex-direction: column; justify-content: flex-end; padding: 16px 14px 28px; }
+  .manga-box { background: linear-gradient(135deg, #251154, #0d0524); border: 2.5px solid #ffd700; border-radius: 14px; padding: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 0 30px rgba(224, 64, 251, 0.45); }
+  .manga-speaker { font-size: 13px; font-weight: 900; color: #ffd700; margin-bottom: 5px; text-transform: uppercase; }
+  .manga-text { font-size: 13px; color: #fff; line-height: 1.45; font-style: italic; }
 </style>
 </head>
 <body>
@@ -31,7 +35,7 @@
 <div id="screen-heroes" class="screen"><div class="content">
   <div class="sec-title"><span>Активный отряд (до 4)</span></div>
   <div class="squad-slot-bar" id="squad-slots"></div>
-  <div class="sec-title"><span>Коллекция бойцов (17)</span></div>
+  <div class="sec-title"><span>Коллекция бойцов (21)</span></div>
   <div class="hero-grid" id="hero-grid"></div>
 </div></div>
 <div id="screen-gacha" class="screen"><div class="content" id="gacha-list"></div></div>
@@ -73,6 +77,17 @@
   <div id="hd-skills"></div>
 </div>
 
+<div id="story-overlay" onclick="nextStoryLine()">
+  <div style="text-align:center;color:#ffd700;font-weight:900;font-size:11px;margin-bottom:8px;letter-spacing:1px">СЮЖЕТ МАНГИ JOJO • НАЖМИ ЧТОБЫ ПРОДОЛЖИТЬ ▶</div>
+  <div class="manga-box">
+    <canvas id="story-portrait" width="76" height="92" style="border-radius:10px;border:2px solid #ffd700;background:#12072e;flex-shrink:0"></canvas>
+    <div style="flex:1">
+      <div class="manga-speaker" id="story-speaker"></div>
+      <div class="manga-text" id="story-text"></div>
+    </div>
+  </div>
+</div>
+
 <div id="gacha-overlay">
   <h2 style="color:#ffd700;margin:0">ПРОБУЖДЕНИЕ СТЕНДА</h2>
   <div id="gacha-anim-stage"><div class="arrow-spin">🏹</div><div style="color:#ffd700;font-weight:bold;margin-top:12px">Стрела выбирает достойного...</div></div>
@@ -86,19 +101,11 @@
   <button class="play-btn" onclick="closeModal()">ПРОДОЛЖИТЬ</button>
 </div>
 
-<script>
-window.onerror = function(msg, url, line) {
-  var file = url ? url.split('/').pop().split('?')[0] : 'код';
-  document.getElementById('campaign-list').innerHTML =
-    '<div style="background:#b71c1c;color:#fff;padding:14px;border-radius:10px;font-size:13px">' +
-    '<b>ОШИБКА В ФАЙЛЕ: ' + file + ' (строка ' + line + ')</b><br><br>' + msg + '</div>';
-};
-</script>
-<script src="data.js?v=18"></script>
-<script src="graphics.js?v=18"></script>
-<script src="art_arena.js?v=18"></script>
-<script src="art_stands.js?v=18"></script>
-<script src="art_heroes.js?v=18"></script>
-<script src="game.js?v=18"></script>
+<script src="data.js?v=20"></script>
+<script src="graphics.js?v=20"></script>
+<script src="art_arena.js?v=20"></script>
+<script src="art_stands.js?v=20"></script>
+<script src="art_heroes.js?v=20"></script>
+<script src="game.js?v=20"></script>
 </body>
 </html>

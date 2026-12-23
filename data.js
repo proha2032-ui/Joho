@@ -11,126 +11,132 @@ const RARITY = {
   LEGEND: { label: 'ЛЕГЕНДАРНЫЙ', color: '#ffd700', cls: 'legend' }
 };
 
+const GACHA_PACKS = [
+  { id: 'coin_pack', title: 'Бронзовая капсула', desc: '3 карточки осколков • Шанс Легенды 10%', costType: 'coins', cost: 400, cardsCount: 3, minLegendChance: 0.10, guaranteedLegend: false },
+  { id: 'arrow_pack', title: 'Стрела Реквиема', desc: '4 карточки осколков • Шанс Легенды 28%', costType: 'arrows', cost: 20, cardsCount: 4, minLegendChance: 0.28, guaranteedLegend: false },
+  { id: 'mega_pack', title: 'Набор Спидвагона x10', desc: '10 карточек • ГАРАНТИРОВАННЫЙ Легендарный герой!', costType: 'arrows', cost: 85, cardsCount: 10, minLegendChance: 0.35, guaranteedLegend: true }
+];
+
 const HERO_DB = [
   {
     id: 'jotaro', name: 'Джотаро', stand: 'Star Platinum', cls: 'PWR', rarity: 'LEGEND',
-    color: '#1a237e', standColor: '#b388ff', baseHp: 480, baseAtk: 82, speed: 118, unlockShards: 20,
-    passive: { name: 'Несокрушимый дух', desc: '+20% к атаке и шанс контратаки' },
+    color: '#1a237e', standColor: '#b388ff', baseHp: 460, baseAtk: 82, speed: 118, unlockShards: 20,
+    passive: { name: 'Несгибаемая воля', desc: '+20% к силе крита и атаке при HP ниже 50%' },
     skills: [
-      { name: 'Удар с размаху', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.0 },
-      { name: 'Star Finger', desc: 'Пробивающий выпад (155%) + Стан', cd: 3, reqStar: 1, type: 'stun', fx: 'beam', mult: 1.55 },
-      { name: 'ORA ORA ШКВАЛ', desc: 'Урон по ВСЕМ врагам (115%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.15 },
-      { name: 'STAR PLATINUM: THE WORLD', desc: 'Остановка времени: урон ВСЕМ (145%) + Стан', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'timestop', mult: 1.45 }
+      { name: 'Удар Платины', desc: 'Урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.05 },
+      { name: 'STAR FINGER!', desc: 'Пробивной выпад (155%) + Стан', cd: 3, reqStar: 1, type: 'stun', fx: 'beam', mult: 1.55 },
+      { name: 'ORA ORA BARRAGE', desc: 'Шквал ударов по ВСЕМ (105%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.05 },
+      { name: 'STAR PLATINUM: THE WORLD', desc: 'Остановка времени! Урон ВСЕМ (145%) + Стан!', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'timestop', mult: 1.45 }
     ]
   },
   {
     id: 'kakyoin', name: 'Какёин', stand: 'Hierophant Green', cls: 'TECH', rarity: 'RARE',
-    color: '#1b5e20', standColor: '#00e676', baseHp: 390, baseAtk: 74, speed: 114, unlockShards: 10,
-    passive: { name: 'Тактик группы', desc: '+15% к скорости всего отряда' },
+    color: '#1b5e20', standColor: '#00e676', baseHp: 380, baseAtk: 74, speed: 114, unlockShards: 10,
+    passive: { name: 'Тактический анализ', desc: 'Повышает точность и урон по целям под эффектами' },
     skills: [
-      { name: 'Изумрудный выстрел', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'emerald', mult: 1.0 },
-      { name: 'Барьер 20 метров', desc: 'Накладывает щит на весь отряд', cd: 3, reqStar: 1, type: 'team_shield', fx: 'shield', mult: 0 },
-      { name: 'EMERALD SPLASH', desc: 'Массовый залп по ВСЕМ (110%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'emerald', mult: 1.1 },
-      { name: 'Сеть Иерофанта', desc: 'Урон ВСЕМ (125%) + Стан', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'emerald', mult: 1.25 }
-    ]
-  },
-  {
-    id: 'joseph', name: 'Джозеф', stand: 'Hermit Purple', cls: 'AGI', rarity: 'RARE',
-    color: '#6d4c41', standColor: '#ea80fc', baseHp: 410, baseAtk: 72, speed: 122, unlockShards: 10,
-    passive: { name: 'Твой следующий ход...', desc: '+25% к шансу уклонения и крита' },
-    skills: [
-      { name: 'Лоза Хамона', desc: 'Урон (100%) + ускорение себя', cd: 0, reqStar: 1, type: 'single_haste', fx: 'slash', mult: 1.0 },
-      { name: 'Overdrive Хамона', desc: 'Урон (150%) + Стан цели', cd: 3, reqStar: 1, type: 'stun', fx: 'beam', mult: 1.5 },
-      { name: 'Хитрость Джостара', desc: 'Усиливает атаку всего отряда', cd: 4, reqStar: 2, type: 'team_buff', fx: 'heal', mult: 0 },
-      { name: 'Спираль Солнца', desc: 'Урон ВСЕМ врагам (130%)', cd: 5, reqStar: 3, type: 'aoe', fx: 'beam', mult: 1.3 }
-    ]
-  },
-  {
-    id: 'polnareff', name: 'Польнарефф', stand: 'Silver Chariot', cls: 'AGI', rarity: 'RARE',
-    color: '#212121', standColor: '#eceff1', baseHp: 385, baseAtk: 78, speed: 128, unlockShards: 10,
-    passive: { name: 'Сброс брони', desc: 'Самый быстрый старт в начале боя' },
-    skills: [
-      { name: 'Выпад рапирой', desc: 'Быстрый удар (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'slash', mult: 1.05 },
-      { name: 'Выстрел клинком', desc: 'Критический урон 1 цели (165%)', cd: 3, reqStar: 1, type: 'single', fx: 'beam', mult: 1.65 },
-      { name: 'Иллюзия клонов', desc: 'Урон по ВСЕМ врагам (105%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'slash', mult: 1.05 },
-      { name: 'SILVER CHARIOT REQUIEM', desc: 'Шквал клинков ВСЕМ (135%)', cd: 5, reqStar: 3, type: 'aoe', fx: 'barrage', mult: 1.35 }
-    ]
-  },
-  {
-    id: 'josuke', name: 'Джоске', stand: 'Crazy Diamond', cls: 'PWR', rarity: 'EPIC',
-    color: '#283593', standColor: '#ff80ab', baseHp: 460, baseAtk: 76, speed: 112, unlockShards: 15,
-    passive: { name: 'Золотое сердце Морио', desc: 'Лечит самого раненого союзника каждый ход' },
-    skills: [
-      { name: 'Кулак Даймонда', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.0 },
-      { name: 'Исцеление', desc: 'Восстанавливает HP всему отряду', cd: 3, reqStar: 1, type: 'team_heal', fx: 'heal', mult: 0 },
-      { name: 'DORARARA!', desc: 'Серия ударов по ВСЕМ (115%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.15 },
-      { name: 'Ярость за причёску', desc: 'Мощный удар ВСЕМ (140%) + Бафф атаки', cd: 5, reqStar: 3, type: 'aoe_buff', fx: 'barrage', mult: 1.4 }
-    ]
-  },
-  {
-    id: 'bruno', name: 'Буччеллати', stand: 'Sticky Fingers', cls: 'AGI', rarity: 'EPIC',
-    color: '#eceff1', standColor: '#40c4ff', baseHp: 425, baseAtk: 77, speed: 120, unlockShards: 15,
-    passive: { name: 'Решимость лидера', desc: '+15% к атаке и скорости отряда' },
-    skills: [
-      { name: 'Удар застёжкой', desc: 'Урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.05 },
-      { name: 'Разрыв пространства', desc: 'Урон (150%) + Стан цели', cd: 3, reqStar: 1, type: 'stun', fx: 'slash', mult: 1.5 },
-      { name: 'ARI ARI ARI!', desc: 'Массовый шквал по ВСЕМ (115%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.15 },
-      { name: 'Arrivederci', desc: 'Сокрушительный урон ВСЕМ (135%)', cd: 5, reqStar: 3, type: 'aoe', fx: 'slash', mult: 1.35 }
-    ]
-  },
-  {
-    id: 'fugo', name: 'Фуго', stand: 'Purple Haze', cls: 'TECH', rarity: 'EPIC',
-    color: '#c62828', standColor: '#aa00ff', baseHp: 380, baseAtk: 83, speed: 116, unlockShards: 15,
-    passive: { name: 'Смертельный вирус', desc: 'Отравленные враги получают больше урона' },
-    skills: [
-      { name: 'Ядовитый выпад', desc: 'Урон (95%) + Яд на 3 хода', cd: 0, reqStar: 1, type: 'poison', fx: 'poison', mult: 0.95 },
-      { name: 'Капсула вируса', desc: 'Отравляет ВСЮ команду врага', cd: 3, reqStar: 1, type: 'aoe_poison', fx: 'poison', mult: 0.85 },
-      { name: 'Ярость берсерка', desc: 'Урон 1 цели (175%)', cd: 4, reqStar: 2, type: 'single', fx: 'barrage', mult: 1.75 },
-      { name: 'UBASHAAA!', desc: 'Урон ВСЕМ (125%) + Сильный яд', cd: 5, reqStar: 3, type: 'aoe_poison', fx: 'explosion', mult: 1.25 }
+      { name: 'Изумрудный луч', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'emerald', mult: 1.0 },
+      { name: 'Барьер 20 метров', desc: 'Щит всему отряду на 2 хода', cd: 3, reqStar: 1, type: 'team_shield', fx: 'shield', mult: 0 },
+      { name: 'EMERALD SPLASH!', desc: 'Залп изумрудов по ВСЕМ (95%)', cd: 3, reqStar: 2, type: 'aoe', fx: 'emerald', mult: 0.95 },
+      { name: 'СЕТЕВАЯ ЛОВУШКА', desc: 'Урон ВСЕМ (120%) + Щит отряду', cd: 4, reqStar: 3, type: 'aoe_shield', fx: 'emerald', mult: 1.2 }
     ]
   },
   {
     id: 'giorno', name: 'Джорно', stand: 'Gold Experience', cls: 'SPIRIT', rarity: 'LEGEND',
-    color: '#ad1457', standColor: '#ffd700', baseHp: 455, baseAtk: 79, speed: 117, unlockShards: 20,
-    passive: { name: 'Дар жизни', desc: 'Лечит весь отряд каждый ход' },
+    color: '#ad1457', standColor: '#ffd700', baseHp: 440, baseAtk: 76, speed: 112, unlockShards: 20,
+    passive: { name: 'Золотая мечта', desc: 'Лечит союзника с самым низким HP в начале своего хода' },
     skills: [
-      { name: 'Удар жизни', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.0 },
-      { name: 'Исцеление отряда', desc: 'Мощный хил + Щит всему отряду', cd: 3, reqStar: 1, type: 'team_heal', fx: 'heal', mult: 0 },
-      { name: 'MUDA MUDA ШКВАЛ', desc: 'Урон ВСЕМ (115%) + Хил отряда', cd: 4, reqStar: 2, type: 'aoe_heal', fx: 'barrage', mult: 1.15 },
-      { name: 'GOLD EXPERIENCE REQUIEM', desc: 'Обнуление: урон ВСЕМ (140%) + Стан', cd: 5, reqStar: 3, type: 'ger_ult', fx: 'timestop', mult: 1.4 }
+      { name: 'Золотой удар', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.0 },
+      { name: 'Дар жизни', desc: 'Мощное лечение всего отряда', cd: 3, reqStar: 1, type: 'team_heal', fx: 'heal', mult: 0 },
+      { name: 'MUDA BARRAGE', desc: 'Серия ударов по ВСЕМ (100%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.0 },
+      { name: 'GOLD EXPERIENCE REQUIEM', desc: 'Обнуление! Урон ВСЕМ (135%) + Стан + Хил!', cd: 5, reqStar: 3, type: 'ger_ult', fx: 'timestop', mult: 1.35 }
     ]
   },
   {
-    id: 'kira', name: 'Кира Йошикаге', stand: 'Killer Queen', cls: 'TECH', rarity: 'LEGEND',
-    color: '#4a148c', standColor: '#f48fb1', baseHp: 440, baseAtk: 85, speed: 113, unlockShards: 20,
-    passive: { name: 'Тихая жизнь', desc: '+25% к урону взрывных навыков' },
+    id: 'polnareff', name: 'Польнарефф', stand: 'Silver Chariot', cls: 'AGI', rarity: 'RARE',
+    color: '#263238', standColor: '#eceff1', baseHp: 390, baseAtk: 79, speed: 126, unlockShards: 10,
+    passive: { name: 'Рыцарская честь', desc: '+15% к скорости и шансу уклонения' },
     skills: [
-      { name: 'Удар кота', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.0 },
-      { name: 'Первая бомба', desc: 'Мощный взрыв по 1 цели (180%)', cd: 3, reqStar: 1, type: 'single', fx: 'explosion', mult: 1.8 },
-      { name: 'Sheer Heart Attack', desc: 'Взрыв по ВСЕМ врагам (120%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'explosion', mult: 1.2 },
-      { name: 'BITES THE DUST', desc: 'Мега-взрыв ВСЕМ (145%) + Стан', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'explosion', mult: 1.45 }
+      { name: 'Укол рапирой', desc: 'Быстрый урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'slash', mult: 1.05 },
+      { name: 'Сброс брони', desc: 'Мощный крит по 1 цели (160%)', cd: 3, reqStar: 1, type: 'single_haste', fx: 'slash', mult: 1.6 },
+      { name: 'ВИХРЬ КЛИНКОВ', desc: 'Урон ВСЕМ врагам (95%)', cd: 3, reqStar: 2, type: 'aoe', fx: 'slash', mult: 0.95 },
+      { name: 'АСТРАЛЬНЫЙ РАЗРЕЗ', desc: 'Сокрушительный урон ВСЕМ (130%)', cd: 4, reqStar: 3, type: 'aoe', fx: 'slash', mult: 1.3 }
     ]
   },
   {
-    id: 'diavolo', name: 'Дьяволо', stand: 'King Crimson', cls: 'PWR', rarity: 'LEGEND',
-    color: '#880e4f', standColor: '#ff1744', baseHp: 465, baseAtk: 86, speed: 121, unlockShards: 20,
-    passive: { name: 'Эпитафия', desc: 'Предвидит атаки и повышает крит' },
+    id: 'joseph', name: 'Джозеф', stand: 'Hermit Purple', cls: 'TECH', rarity: 'RARE',
+    color: '#4e342e', standColor: '#e040fb', baseHp: 410, baseAtk: 72, speed: 110, unlockShards: 10,
+    passive: { name: 'Твой следующий ход...', desc: 'Снижает атаку врагов в начале боя' },
     skills: [
-      { name: 'Багровый удар', desc: 'Урон 1 цели (110%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.1 },
-      { name: 'Стирание времени', desc: 'Критический пробой 1 цели (185%)', cd: 3, reqStar: 1, type: 'single', fx: 'slash', mult: 1.85 },
-      { name: 'Гнев Императора', desc: 'Урон по ВСЕМ врагам (120%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.2 },
-      { name: 'KING CRIMSON!', desc: 'Вырезает время: урон ВСЕМ (145%) + Стан', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'timestop', mult: 1.45 }
+      { name: 'Удар Хамоном', desc: 'Урон 1 цели (100%)', cd: 0, reqStar: 1, type: 'single', fx: 'beam', mult: 1.0 },
+      { name: 'Овердрайв Хамона', desc: 'Урон (145%) + Стан цели', cd: 3, reqStar: 1, type: 'stun', fx: 'beam', mult: 1.45 },
+      { name: 'Боевой клич', desc: 'Увеличивает атаку отряда (+35%)', cd: 3, reqStar: 2, type: 'team_buff', fx: 'heal', mult: 0 },
+      { name: 'SUNLIGHT YELLOW OVERDRIVE', desc: 'Урон ВСЕМ (115%) + Бафф атаки отряду', cd: 4, reqStar: 3, type: 'aoe_buff', fx: 'beam', mult: 1.15 }
     ]
   },
   {
-    id: 'dio', name: 'ДИО', stand: 'The World', cls: 'SPIRIT', rarity: 'LEGEND',
-    color: '#f57f17', standColor: '#ffd700', baseHp: 500, baseAtk: 85, speed: 119, unlockShards: 20,
-    passive: { name: 'Вампиризм', desc: 'Восстанавливает HP от нанесённого урона' },
+    id: 'josuke', name: 'Джоске', stand: 'Crazy Diamond', cls: 'PWR', rarity: 'EPIC',
+    color: '#311b92', standColor: '#ff80ab', baseHp: 445, baseAtk: 78, speed: 115, unlockShards: 15,
+    passive: { name: 'Не трогай причёску!', desc: 'Ярость: +35% к атаке при получении урона' },
     skills: [
-      { name: 'Удар вампира', desc: 'Урон (105%) + Вампиризм', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.05 },
-      { name: 'Бросок ножей', desc: 'Залп ножами по ВСЕМ (110%)', cd: 3, reqStar: 1, type: 'aoe', fx: 'slash', mult: 1.1 },
-      { name: 'ZA WARUDO!', desc: 'Остановка времени: Стан ВСЕМ + Урон (125%)', cd: 4, reqStar: 2, type: 'aoe_stun', fx: 'timestop', mult: 1.25 },
-      { name: 'ROADA ROLLA DA!', desc: 'Сокрушительный урон ВСЕМ (155%)', cd: 5, reqStar: 3, type: 'aoe', fx: 'explosion', mult: 1.55 }
+      { name: 'Удар Алмаза', desc: 'Урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.05 },
+      { name: 'Восстановление', desc: 'Лечение всего отряда + снятие яда', cd: 3, reqStar: 1, type: 'team_heal', fx: 'heal', mult: 0 },
+      { name: 'DORA BARRAGE!', desc: 'Шквал ударов по ВСЕМ (105%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.05 },
+      { name: 'ЯРОСТЬ БЕЗУМНОГО АЛМАЗА', desc: 'Урон ВСЕМ (130%) + Хил отряда', cd: 5, reqStar: 3, type: 'aoe_heal', fx: 'barrage', mult: 1.3 }
+    ]
+  },
+  {
+    id: 'bruno', name: 'Буччеллати', stand: 'Sticky Fingers', cls: 'AGI', rarity: 'EPIC',
+    color: '#eceff1', standColor: '#448aff', baseHp: 415, baseAtk: 80, speed: 122, unlockShards: 15,
+    passive: { name: 'Лидер Пассионе', desc: '+15% к атаке и скорости всех союзников' },
+    skills: [
+      { name: 'Удар молнии', desc: 'Урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.05 },
+      { name: 'Пространственный карман', desc: 'Урон (150%) + Стан цели', cd: 3, reqStar: 1, type: 'stun', fx: 'slash', mult: 1.5 },
+      { name: 'ARI ARI BARRAGE', desc: 'Шквал ударов по ВСЕМ (105%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.05 },
+      { name: 'ARRIVEDERCI!', desc: 'Сокрушительный урон ВСЕМ (140%)', cd: 5, reqStar: 3, type: 'aoe', fx: 'barrage', mult: 1.4 }
+    ]
+  },
+  {
+    id: 'fugo', name: 'Фуго', stand: 'Purple Haze', cls: 'TECH', rarity: 'EPIC',
+    color: '#b71c1c', standColor: '#aa00ff', baseHp: 385, baseAtk: 83, speed: 117, unlockShards: 15,
+    passive: { name: 'Капсулы вируса', desc: 'Все атаки имеют шанс отравить противника' },
+    skills: [
+      { name: 'Яростный выпад', desc: 'Урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.05 },
+      { name: 'Разбитая капсула', desc: 'Урон (130%) + Сильный ЯД (3 хода)', cd: 3, reqStar: 1, type: 'poison', fx: 'poison', mult: 1.3 },
+      { name: 'СМЕРТЕЛЬНЫЙ ТУМАН', desc: 'Урон ВСЕМ (90%) + ЯД всем врагам!', cd: 4, reqStar: 2, type: 'aoe_poison', fx: 'poison', mult: 0.9 },
+      { name: 'UBASHAAA!', desc: 'Безумный урон ВСЕМ (135%) + ЯД', cd: 5, reqStar: 3, type: 'aoe_poison', fx: 'poison', mult: 1.35 }
+    ]
+  },
+  {
+    id: 'kira', name: 'Кира', stand: 'Killer Queen', cls: 'SPIRIT', rarity: 'EPIC',
+    color: '#4a148c', standColor: '#f48fb1', baseHp: 425, baseAtk: 81, speed: 113, unlockShards: 15,
+    passive: { name: 'Тихая жизнь', desc: 'Повышает крит. урон взрывных навыков на 25%' },
+    skills: [
+      { name: 'Удар Королевы', desc: 'Урон 1 цели (105%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.05 },
+      { name: 'Первая бомба', desc: 'Взрыв 1 цели (175% урона!)', cd: 3, reqStar: 1, type: 'single', fx: 'explosion', mult: 1.75 },
+      { name: 'SHEER HEART ATTACK', desc: 'Взрыв по ВСЕМ (105%) + Стан цели', cd: 4, reqStar: 2, type: 'aoe', fx: 'explosion', mult: 1.05 },
+      { name: 'BITES THE DUST!', desc: 'Мощнейший взрыв ВСЕМ (140%)', cd: 5, reqStar: 3, type: 'aoe', fx: 'explosion', mult: 1.4 }
+    ]
+  },
+  {
+    id: 'diavolo', name: 'Дьяволо', stand: 'King Crimson', cls: 'AGI', rarity: 'LEGEND',
+    color: '#880e4f', standColor: '#ff1744', baseHp: 435, baseAtk: 86, speed: 128, unlockShards: 20,
+    passive: { name: 'Эпитафия', desc: 'Предвидит атаки: +25% к уклонению и скорости' },
+    skills: [
+      { name: 'Алый удар', desc: 'Урон 1 цели (110%)', cd: 0, reqStar: 1, type: 'single', fx: 'slash', mult: 1.1 },
+      { name: 'Сквозной пробой', desc: 'Крит. удар (180%) + Ускорение себя', cd: 3, reqStar: 1, type: 'single_haste', fx: 'slash', mult: 1.8 },
+      { name: 'БАГРОВЫЙ ВИХРЬ', desc: 'Урон ВСЕМ врагам (110%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'slash', mult: 1.1 },
+      { name: 'ВЫРЕЗАННОЕ ВРЕМЯ', desc: 'Стирает время! Урон ВСЕМ (150%) + Стан!', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'timestop', mult: 1.5 }
+    ]
+  },
+  {
+    id: 'dio', name: 'ДИО', stand: 'The World', cls: 'PWR', rarity: 'LEGEND',
+    color: '#f57f17', standColor: '#ffd700', baseHp: 480, baseAtk: 85, speed: 120, unlockShards: 20,
+    passive: { name: 'Вампиризм', desc: 'Восстанавливает 15% HP от нанесённого урона' },
+    skills: [
+      { name: 'Удар Вампира', desc: 'Урон 1 цели (110%)', cd: 0, reqStar: 1, type: 'single', fx: 'punch', mult: 1.1 },
+      { name: 'Бросок ножей', desc: 'Урон ВСЕМ врагам (105%)', cd: 3, reqStar: 1, type: 'aoe', fx: 'slash', mult: 1.05 },
+      { name: 'MUDA MUDA BARRAGE', desc: 'Шквал ударов по ВСЕМ (115%)', cd: 4, reqStar: 2, type: 'aoe', fx: 'barrage', mult: 1.15 },
+      { name: 'ZA WARUDO! ТОКИ О ТОМАРЭ!', desc: 'Остановка времени! Урон ВСЕМ (155%) + Стан!', cd: 5, reqStar: 3, type: 'aoe_stun', fx: 'timestop', mult: 1.55 }
     ]
   },
   {
@@ -200,29 +206,28 @@ const HERO_DB = [
     ]
   }
 ];
-
 const CHAPTERS = [
-  { id: 1, title: 'Глава 1: Улицы Неаполя', desc: '2 волны • Разминка в Колизее', xp: 150, coins: 250, arrows: 8, waves: [
-    [{ id: 'kakyoin', lvl: 1, stars: 1 }, { id: 'joseph', lvl: 1, stars: 1 }],
-    [{ id: 'polnareff', lvl: 2, stars: 1 }, { id: 'bruno', lvl: 2, stars: 1 }]
+  { id: 1, title: 'Глава 1: Тени Колизея', desc: '2 волны • Первая стычка в Риме', xp: 150, coins: 260, arrows: 8, waves: [
+    [{ id: 'joseph', lvl: 1, stars: 1 }, { id: 'polnareff', lvl: 1, stars: 1 }],
+    [{ id: 'kakyoin', lvl: 1, stars: 1 }, { id: 'josuke', lvl: 2, stars: 1 }]
   ]},
-  { id: 2, title: 'Глава 2: Тень Морио', desc: '2 волны • Столкновение с Джоске и Кирой', xp: 260, coins: 400, arrows: 12, waves: [
-    [{ id: 'josuke', lvl: 2, stars: 1 }, { id: 'kakyoin', lvl: 2, stars: 2 }],
-    [{ id: 'josuke', lvl: 3, stars: 2 }, { id: 'kira', lvl: 3, stars: 2 }]
+  { id: 2, title: 'Глава 2: Банда Пассионе', desc: '2 волны • Испытание в Неаполе', xp: 260, coins: 420, arrows: 12, waves: [
+    [{ id: 'fugo', lvl: 2, stars: 1 }, { id: 'bruno', lvl: 2, stars: 1 }],
+    [{ id: 'giorno', lvl: 3, stars: 2 }, { id: 'bruno', lvl: 3, stars: 2 }]
   ]},
-  { id: 3, title: 'Глава 3: Банда Пассионе', desc: '2 волны • Вирус Фуго и Золотой Ветер', xp: 400, coins: 600, arrows: 18, waves: [
-    [{ id: 'fugo', lvl: 3, stars: 2 }, { id: 'bruno', lvl: 3, stars: 2 }],
-    [{ id: 'fugo', lvl: 4, stars: 2 }, { id: 'bruno', lvl: 4, stars: 2 }, { id: 'giorno', lvl: 4, stars: 3 }]
+  { id: 3, title: 'Глава 3: Тихая жизнь Морио', desc: '2 волны • Охота на Йошикаге Киру', xp: 400, coins: 600, arrows: 18, boss: true, waves: [
+    [{ id: 'josuke', lvl: 3, stars: 2 }, { id: 'kakyoin', lvl: 3, stars: 2 }, { id: 'polnareff', lvl: 3, stars: 2 }],
+    [{ id: 'fugo', lvl: 4, stars: 2 }, { id: 'kira', lvl: 4, stars: 3 }]
   ]},
-  { id: 4, title: 'Глава 4: Император Времени', desc: '3 волны • Засада в руинах Рима', xp: 620, coins: 850, arrows: 25, boss: true, waves: [
-    [{ id: 'polnareff', lvl: 4, stars: 2 }, { id: 'fugo', lvl: 4, stars: 2 }],
-    [{ id: 'kira', lvl: 5, stars: 3 }, { id: 'bruno', lvl: 5, stars: 3 }],
-    [{ id: 'kira', lvl: 5, stars: 3 }, { id: 'diavolo', lvl: 6, stars: 3 }]
+  { id: 4, title: 'Глава 4: Трон King Crimson', desc: '3 волны • Поединок с Дьяволо', xp: 620, coins: 850, arrows: 25, boss: true, waves: [
+    [{ id: 'bruno', lvl: 4, stars: 2 }, { id: 'fugo', lvl: 4, stars: 2 }],
+    [{ id: 'giorno', lvl: 5, stars: 3 }, { id: 'polnareff', lvl: 5, stars: 2 }],
+    [{ id: 'kira', lvl: 5, stars: 3 }, { id: 'diavolo', lvl: 5, stars: 3 }]
   ]},
-  { id: 5, title: 'Глава 5: Каир — ZA WARUDO', desc: '3 волны • Финальная схватка с ДИО', xp: 900, coins: 1250, arrows: 35, boss: true, waves: [
+  { id: 5, title: 'Глава 5: ЦАРСТВО THE WORLD', desc: '3 волны • Финальная битва против ДИО', xp: 950, coins: 1300, arrows: 35, boss: true, waves: [
     [{ id: 'kakyoin', lvl: 5, stars: 3 }, { id: 'polnareff', lvl: 5, stars: 3 }, { id: 'joseph', lvl: 5, stars: 3 }],
-    [{ id: 'diavolo', lvl: 6, stars: 3 }, { id: 'kira', lvl: 6, stars: 3 }],
-    [{ id: 'diavolo', lvl: 6, stars: 3 }, { id: 'jotaro', lvl: 6, stars: 3 }, { id: 'dio', lvl: 7, stars: 4 }]
+    [{ id: 'kira', lvl: 6, stars: 3 }, { id: 'diavolo', lvl: 6, stars: 3 }],
+    [{ id: 'diavolo', lvl: 6, stars: 3 }, { id: 'giorno', lvl: 6, stars: 4 }, { id: 'dio', lvl: 7, stars: 4 }]
   ]},
   { id: 6, title: 'Глава 6: Мыс Канаверал — Ускорение', desc: '3 волны • Против Энрико Пуччи', xp: 1200, coins: 1600, arrows: 45, boss: true, waves: [
     [{ id: 'weather', lvl: 6, stars: 3 }, { id: 'polnareff', lvl: 6, stars: 3 }, { id: 'bruno', lvl: 6, stars: 3 }],
@@ -237,11 +242,11 @@ const CHAPTERS = [
 ];
 
 const TRIALS = [
-  { id: 101, title: 'Испытание Хамона (Монеты)', desc: 'Быстрый фарм золота для прокачки', xp: 100, coins: 500, arrows: 5, waves: [
-    [{ id: 'joseph', lvl: 2, stars: 2 }, { id: 'josuke', lvl: 2, stars: 2 }]
+  { id: 101, title: 'Фарм: Тренировка Хамона', desc: 'Быстрый бой за золото и стрелы', xp: 120, coins: 350, arrows: 10, waves: [
+    [{ id: 'joseph', lvl: 2, stars: 1 }, { id: 'josuke', lvl: 2, stars: 1 }]
   ]},
-  { id: 102, title: 'Охота за Стрелой (Гача)', desc: 'Фарм Стрел Реквиема', xp: 140, coins: 200, arrows: 18, waves: [
-    [{ id: 'giorno', lvl: 3, stars: 2 }, { id: 'bruno', lvl: 3, stars: 2 }]
+  { id: 102, title: 'Фарм: Испытание Стрелы', desc: 'Усиленный отряд • Много стрел для Гачи', xp: 240, coins: 550, arrows: 22, waves: [
+    [{ id: 'bruno', lvl: 4, stars: 2 }, { id: 'fugo', lvl: 4, stars: 2 }, { id: 'kira', lvl: 4, stars: 2 }]
   ]}
 ];
 
@@ -258,10 +263,4 @@ const ARENA_TEAMS = [
   { id: 'ar_4', title: 'Боги Вселенной JoJo (Ранг: Реквием)', desc: 'Смертельная битва против ДИО, Дьяволо, Пуччи и Тоору', xp: 1300, coins: 1900, arrows: 55, boss: true, waves: [
     [{ id: 'dio', lvl: 8, stars: 4 }, { id: 'diavolo', lvl: 8, stars: 4 }, { id: 'pucci', lvl: 8, stars: 4 }, { id: 'tooru', lvl: 8, stars: 5 }]
   ]}
-];
-
-const GACHA_PACKS = [
-  { id: 'coin_pack', title: 'Капсула Стенда (x5)', desc: '5 наборов осколков случайных бойцов за монеты', costType: 'coins', cost: 400, cardsCount: 5, minLegendChance: 0.14 },
-  { id: 'arrow_pack', title: 'Стрела Реквиема (x5)', desc: 'Повышенный шанс на Легендарных бойцов!', costType: 'arrows', cost: 25, cardsCount: 5, minLegendChance: 0.35 },
-  { id: 'mega_pack', title: 'МЕГА-ПАК СУДЬБЫ (x10)', desc: '10 наборов + ГАРАНТИРОВАННЫЙ ЛЕГЕНДАРНЫЙ БОЕЦ!', costType: 'arrows', cost: 45, cardsCount: 10, minLegendChance: 0.35, guaranteedLegend: true }
 ];

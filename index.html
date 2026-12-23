@@ -86,6 +86,14 @@
   <button class="play-btn" onclick="closeModal()">ПРОДОЛЖИТЬ</button>
 </div>
 
+<script>
+window.onerror = function(msg, url, line) {
+  var file = url ? url.split('/').pop().split('?')[0] : 'код';
+  document.getElementById('campaign-list').innerHTML =
+    '<div style="background:#b71c1c;color:#fff;padding:14px;border-radius:10px;font-size:13px">' +
+    '<b>ОШИБКА В ФАЙЛЕ: ' + file + ' (строка ' + line + ')</b><br><br>' + msg + '</div>';
+};
+</script>
 <script src="data.js?v=15"></script>
 <script src="graphics.js?v=15"></script>
 <script src="art_arena.js?v=15"></script>

@@ -20,7 +20,7 @@ function buildHeroSvgBody(id, pal) {
 
   let cape = '';
   if (['jotaro', 'dio', 'giorno', 'bruno', 'gyro', 'valentine', 'pucci', 'avdol'].includes(id)) {
-    cape = `<path d="M46 66 Q24 96 18 134 L48 128 Z" fill="url(#coatGrad)" stroke="#080317" stroke-width="3" stroke-linejoin="round"/>`;
+    cape = `<path d="M46 66 Q24 96 18 134 L48 128 Z" fill="url(#coat_${id})" stroke="#080317" stroke-width="3" stroke-linejoin="round"/>`;
   }
 
   let torsoDetail = `<path d="M50 64 L60 76 L70 64" fill="none" stroke="#ffd700" stroke-width="2.5"/>`;
@@ -42,24 +42,22 @@ function buildHeroSvgBody(id, pal) {
     torsoDetail = `<rect x="62" y="65" width="9" height="17" fill="#ffffff" stroke="#080317" stroke-width="1.5"/>`;
   } else if (id === 'gyro') {
     torsoDetail = `<circle cx="48" cy="98" r="5.5" fill="#76ff03" stroke="#080317" stroke-width="2"/><circle cx="72" cy="98" r="5.5" fill="#76ff03" stroke="#080317" stroke-width="2"/>`;
+  } else if (id === 'avdol') {
+    torsoDetail = `<circle cx="64" cy="76" r="5" fill="#ffd700" stroke="#080317" stroke-width="1.5"/>`;
+  } else if (id === 'okuyasu') {
+    torsoDetail = `<rect x="50" y="67" width="6" height="6" fill="#ffd700" stroke="#080317" stroke-width="1.2"/><rect x="65" y="67" width="6" height="6" fill="#ffd700" stroke="#080317" stroke-width="1.2"/>`;
   }
 
   return `
     ${cape}
-    <!-- Ноги в стойке -->
     <path d="M44 98 L57 98 L53 118 L42 136 L34 136 L43 117 Z" fill="${pal.legs}" stroke="#080317" stroke-width="3" stroke-linejoin="round"/>
     <path d="M62 98 L75 98 L79 118 L82 136 L72 136 L68 118 Z" fill="${pal.legs}" stroke="#080317" stroke-width="3" stroke-linejoin="round"/>
-    <!-- Ботинки -->
     <path d="M32 136 L45 136 L46 131 L34 131 Z" fill="#111" stroke="#080317" stroke-width="2.5"/>
     <path d="M71 136 L86 136 L83 131 L71 131 Z" fill="#111" stroke="#080317" stroke-width="2.5"/>
-    <!-- Пояс -->
     <rect x="44" y="94" width="32" height="6" rx="2" fill="#ffd700" stroke="#080317" stroke-width="2.5"/>
-    <!-- Торс -->
-    <path d="M40 63 L80 63 L74 95 L46 95 Z" fill="url(#bodyGrad)" stroke="#080317" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M40 63 L80 63 L74 95 L46 95 Z" fill="url(#body_${id})" stroke="#080317" stroke-width="3" stroke-linejoin="round"/>
     ${torsoDetail}
-    <!-- Левая рука (задняя) -->
     <path d="M39 65 L31 82 L38 86 L44 70 Z" fill="${pal.main}" stroke="#080317" stroke-width="2.5"/>
-    <!-- Шея и тень -->
     <rect x="54" y="54" width="12" height="10" fill="${pal.skin}" stroke="#080317" stroke-width="2.5"/>
     <path d="M54 55 L66 55 L61 60 L54 58 Z" fill="${pal.shade}"/>
   `;
@@ -68,23 +66,17 @@ function buildHeroSvgHead(id, pal) {
   if (id === 'iggy') return '';
 
   const faceBase = `
-    <!-- Ухо -->
     <ellipse cx="45" cy="42" rx="3.2" ry="5.5" fill="${pal.shade}" stroke="#080317" stroke-width="2.2"/>
-    <!-- Лицо в 3/4 -->
     <path d="M46 28 Q60 22 74 30 L75 43 L66 56 L51 52 L45 43 Z" fill="${pal.skin}" stroke="#080317" stroke-width="2.8" stroke-linejoin="round"/>
-    <!-- Штриховка манги Араки на скуле -->
     <path d="M49 44 L53 48 M52 43 L56 47" stroke="${pal.shade}" stroke-width="1.8" stroke-linecap="round"/>
-    <!-- Левый глаз -->
     <ellipse cx="59" cy="39" rx="4.2" ry="3" fill="#ffffff" stroke="#080317" stroke-width="1.8"/>
     <circle cx="60" cy="39" r="2.4" fill="${pal.eye}"/>
     <circle cx="60.4" cy="39" r="1.2" fill="#080317"/>
     <circle cx="59.2" cy="38" r="1" fill="#ffffff"/>
-    <!-- Правый глаз -->
     <ellipse cx="70" cy="39" rx="3.6" ry="3" fill="#ffffff" stroke="#080317" stroke-width="1.8"/>
     <circle cx="70.8" cy="39" r="2.2" fill="${pal.eye}"/>
     <circle cx="71.2" cy="39" r="1.1" fill="#080317"/>
     <circle cx="70" cy="38" r="0.9" fill="#ffffff"/>
-    <!-- Брови, нос, губы -->
     <path d="M53 34 L63 36.5 M66 36.5 L74 34" stroke="#080317" stroke-width="2.4" stroke-linecap="round"/>
     <path d="M65 39 L66.8 44.5 L64.5 45.2" fill="none" stroke="#080317" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M61 49.5 Q65 48.5 69 49.8" fill="none" stroke="#8d493a" stroke-width="2" stroke-linecap="round"/>
@@ -158,9 +150,7 @@ function buildHeroSvgExtraHair(id) {
     return `<path d="M44 35 L48 18 L75 20 L75 33 L58 31 Z" fill="#fdd835" stroke="#080317" stroke-width="2.8" stroke-linejoin="round"/>`;
   }
   if (id === 'diavolo') {
-    return `
-      <path d="M42 58 L43 26 Q60 16 77 32 L64 30 L50 34 L49 58 Z" fill="#e91e63" stroke="#080317" stroke-width="2.8" stroke-linejoin="round"/>
-    `;
+    return `<path d="M42 58 L43 26 Q60 16 77 32 L64 30 L50 34 L49 58 Z" fill="#e91e63" stroke="#080317" stroke-width="2.8" stroke-linejoin="round"/>`;
   }
   if (id === 'pucci') {
     return `<path d="M44 35 C44 18 76 18 76 35 L64 31 L50 32 Z" fill="#ffffff" stroke="#080317" stroke-width="2.8"/>`;
@@ -213,7 +203,7 @@ const SVG_PALETTES = {
   johnny:    { main: '#1976d2', dark: '#0d3f73', coat: '#1976d2', legs: '#1976d2', skin: '#ffd8be', shade: '#d99e7e', eye: '#ff80ab' },
   tooru:     { main: '#37474f', dark: '#1a2226', coat: '#37474f', legs: '#263238', skin: '#ffd8be', shade: '#d99e7e', eye: '#ff5252' }
 };
-function getHeroSvgImage(hero) {
+function getHeroSvgImage(hero, onReady) {
   if (SVG_SPRITE_CACHE[hero.id]) return SVG_SPRITE_CACHE[hero.id];
   const pal = SVG_PALETTES[hero.id] || SVG_PALETTES.jotaro;
   const frontArm = hero.id === 'iggy' ? '' : `
@@ -225,11 +215,11 @@ function getHeroSvgImage(hero) {
   const svgStr = `
     <svg xmlns="http://w3.org" width="120" height="150" viewBox="0 0 120 150">
       <defs>
-        <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="body_${hero.id}" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="${pal.main}"/>
           <stop offset="100%" stop-color="${pal.dark}"/>
         </linearGradient>
-        <linearGradient id="coatGrad" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="coat_${hero.id}" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="${pal.coat}"/>
           <stop offset="100%" stop-color="#080317"/>
         </linearGradient>
@@ -242,39 +232,43 @@ function getHeroSvgImage(hero) {
   `.trim();
 
   const img = new Image();
+  img.onload = () => { if (onReady) onReady(); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
   SVG_SPRITE_CACHE[hero.id] = img;
   return img;
 }
 
 function drawFullFighter(ctx, hero, x, y, scale, flip = false, tick = 0, showStand = false) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(flip ? -scale : scale, scale);
+  const renderNow = () => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(flip ? -scale : scale, scale);
 
-  const breathe = Math.sin(tick * 0.08) * 1.8;
+    const breathe = Math.sin(tick * 0.08) * 1.8;
 
-  // Глубокая тень под ногами
-  const shadow = ctx.createRadialGradient(0, 38, 2, 0, 38, 30);
-  shadow.addColorStop(0, 'rgba(0,0,0,0.85)');
-  shadow.addColorStop(1, 'transparent');
-  ctx.fillStyle = shadow;
-  ctx.beginPath(); ctx.ellipse(0, 38, 30, 8, 0, 0, Math.PI * 2); ctx.fill();
+    const shadow = ctx.createRadialGradient(0, 38, 2, 0, 38, 30);
+    shadow.addColorStop(0, 'rgba(0,0,0,0.85)');
+    shadow.addColorStop(1, 'transparent');
+    ctx.fillStyle = shadow;
+    ctx.beginPath(); ctx.ellipse(0, 38, 30, 8, 0, 0, Math.PI * 2); ctx.fill();
 
-  // Стенд за спиной или в атаке
-  if (typeof drawAnatomicStand === 'function') {
-    drawAnatomicStand(ctx, hero, tick, showStand);
-  }
+    if (typeof drawAnatomicStand === 'function') {
+      drawAnatomicStand(ctx, hero, tick, showStand);
+    }
 
-  // Студийный SVG-спрайт героя
-  const img = getHeroSvgImage(hero);
-  if (img && img.complete && img.naturalWidth > 0) {
-    ctx.drawImage(img, -44, -64 + breathe, 88, 110);
-  } else if (img) {
-    img.onload = () => {
-      try { ctx.drawImage(img, -44, -64 + breathe, 88, 110); } catch (e) {}
-    };
-  }
+    const img = getHeroSvgImage(hero, () => {
+      if (tick === 0 && ctx.canvas) {
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        renderNow();
+      }
+    });
 
-  ctx.restore();
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, -44, -64 + breathe, 88, 110);
+    }
+
+    ctx.restore();
+  };
+
+  renderNow();
 }

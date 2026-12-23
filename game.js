@@ -731,7 +731,6 @@ function renderCampaign() {
     el.appendChild(card);
   });
 }
-q
 loadSave();
 updateTopBar();
 renderCampaign();

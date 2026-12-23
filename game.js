@@ -255,7 +255,6 @@ function renderQuests() {
   const el = document.getElementById('quests-list');
   el.innerHTML = '<div class="sec-title"><span>Фонд Спидвагона и Миссии</span></div>';
 
-  // Бесплатный сундук раз в 1 час
   const now = Date.now();
   const waitMs = Math.max(0, (state.freeChestTime || 0) - now);
   const minsLeft = Math.ceil(waitMs / 60000);
@@ -582,11 +581,15 @@ function openPack(packId) {
   const overlay = document.getElementById('gacha-overlay');
   const grid = document.getElementById('loot-grid');
   const animBox = document.getElementById('gacha-anim-stage');
-  grid.innerHTML = ''; grid.style.display = 'none'; animBox.style.display = 'flex'; overlay.style.display = 'flex';
+  const closeBtn = document.getElementById('gacha-close-btn');
+  grid.innerHTML = ''; grid.style.display = 'none'; closeBtn.style.display = 'none';
+  animBox.style.display = 'flex'; overlay.style.display = 'flex';
   playSfx('timestop');
 
-  setTimeout(() => {
-    playSfx('gacha'); animBox.style.display = 'none'; grid.style.display = 'grid';
+  const gCvs = document.getElementById('gacha-canvas');
+  const showResults = () => {
+    playSfx('gacha'); animBox.style.display = 'none';
+    grid.style.display = 'grid'; closeBtn.style.display = 'block';
     drops.forEach((d, i) => {
       const rar = RARITY[d.h.rarity] || RARITY.COMMON;
       const item = document.createElement('div');
@@ -598,7 +601,13 @@ function openPack(packId) {
         '<div style="font-size:12px;color:#ffd700;font-weight:bold;margin-top:4px">+' + d.shards + ' осколков</div>';
       grid.appendChild(item);
     });
-  }, 850);
+  };
+
+  if (typeof playGachaCanvasAnim === 'function' && gCvs) {
+    playGachaCanvasAnim(gCvs, p.guaranteedLegend, showResults);
+  } else {
+    setTimeout(showResults, 900);
+  }
 }
 function closeGacha() { document.getElementById('gacha-overlay').style.display = 'none'; }
 function startBattle(stage, isTrial) {

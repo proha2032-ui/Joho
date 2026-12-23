@@ -1,5 +1,11 @@
-const SAVE_KEY = 'jojo_legends_9_save';
-let state = { coins: 450, arrows: 15, xp: 0, cleared: 0, towerFloor: 1, squad: ['kakyoin', 'polnareff', 'joseph', 'avdol'], heroes: {}, customImgs: {} };
+const SAVE_KEY = 'jojo_legends_10_save';
+let state = {
+  coins: 450, arrows: 15, xp: 0, cleared: 0, towerFloor: 1,
+  squad: ['kakyoin', 'polnareff', 'joseph', 'avdol'],
+  heroes: {}, customImgs: {},
+  quests: { wins: 0, packs: 0, upgs: 0, claimed: {} },
+  freeChestTime: 0
+};
 let activeDetailId = null, autoBattle = false, battleSpeed = 1, battle = null, animId = null, tick = 0, pedestalAnim = null, activeModeView = 'hub';
 let storyQueue = Array(0), storyCallback = null;
 
@@ -11,19 +17,24 @@ function defaultSave() {
     heroes[h.id] = {
       unlocked: starter,
       shards: starter ? 0 : (h.id === 'okuyasu' ? 6 : 2),
-      lvl: 1,
-      stars: rar.startStar,
-      skillLvls: Array(4).fill(1)
+      lvl: 1, stars: rar.startStar, skillLvls: Array(4).fill(1)
     };
   });
-  return { coins: 450, arrows: 15, xp: 0, cleared: 0, towerFloor: 1, squad: ['kakyoin', 'polnareff', 'joseph', 'avdol'], heroes, customImgs: {} };
+  return {
+    coins: 450, arrows: 15, xp: 0, cleared: 0, towerFloor: 1,
+    squad: ['kakyoin', 'polnareff', 'joseph', 'avdol'],
+    heroes, customImgs: {},
+    quests: { wins: 0, packs: 0, upgs: 0, claimed: {} },
+    freeChestTime: 0
+  };
 }
 
 function loadSave() {
   try {
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY)) || JSON.parse(localStorage.getItem('jojo_legends_9_save'));
     state = Object.assign(defaultSave(), raw || {});
     if (!state.customImgs) state.customImgs = {};
+    if (!state.quests) state.quests = { wins: 0, packs: 0, upgs: 0, claimed: {} };
     HERO_DB.forEach(h => {
       if (!state.heroes[h.id]) state.heroes[h.id] = defaultSave().heroes[h.id];
       if (!Array.isArray(state.heroes[h.id].skillLvls)) state.heroes[h.id].skillLvls = Array(4).fill(1);
@@ -33,6 +44,27 @@ function loadSave() {
 
 function saveGame() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function getSquadSynergy() {
+  const sq = state.squad || [];
+  const countIn = ids => sq.filter(id => ids.includes(id)).length;
+  if (countIn(['jotaro', 'kakyoin', 'polnareff', 'joseph', 'avdol', 'iggy']) >= 3) {
+    return { name: 'Крестоносцы Звёздной Пыли', desc: '+15% HP и Атаки отряду', hpMult: 1.15, atkMult: 1.15, spdAdd: 4 };
+  }
+  if (countIn(['giorno', 'bruno', 'mista', 'fugo', 'polnareff']) >= 3) {
+    return { name: 'Банда Пассионе', desc: '+18% Атаки и +8 Скорости', hpMult: 1.08, atkMult: 1.18, spdAdd: 8 };
+  }
+  if (countIn(['josuke', 'okuyasu', 'jotaro', 'joseph']) >= 3) {
+    return { name: 'Защитники Морио', desc: '+18% HP и +12% Атаки', hpMult: 1.18, atkMult: 1.12, spdAdd: 4 };
+  }
+  if (countIn(['dio', 'kira', 'diavolo', 'pucci', 'valentine', 'tooru']) >= 3) {
+    return { name: 'Злодеи Вселенной', desc: '+22% Атаки всем врагам мира', hpMult: 1.1, atkMult: 1.22, spdAdd: 5 };
+  }
+  if (countIn(['gyro', 'johnny', 'valentine']) >= 2) {
+    return { name: 'Золотое Вращение SBR', desc: '+15% Атаки и +10 Скорости', hpMult: 1.1, atkMult: 1.15, spdAdd: 10 };
+  }
+  return null;
 }
 
 function playStory(lines, cb) {
@@ -84,6 +116,7 @@ function switchTab(tab, btn) {
   document.getElementById('screen-' + tab).classList.add('active');
   if (tab === 'campaign') { activeModeView = 'hub'; renderCampaign(); }
   if (tab === 'heroes') renderHeroes();
+  if (tab === 'quests') renderQuests();
   if (tab === 'gacha') renderGacha();
 }
 
@@ -91,6 +124,18 @@ function openModeSub(view) {
   playSfx('click');
   activeModeView = view;
   renderCampaign();
+}
+
+function instantRaid(ch) {
+  const cost = 60;
+  if (state.coins < cost) return showModal('Нужно 60🪙', 'Для мгновенного рейда требуется 60 монет на припасы.');
+  state.coins += (ch.coins - cost);
+  state.arrows += ch.arrows;
+  state.xp += ch.xp;
+  state.quests.wins = (state.quests.wins || 0) + 1;
+  playSfx('gacha');
+  saveGame(); updateTopBar();
+  showModal('⚡ РЕЙД ЗАВЕРШЁН!', 'Чистая прибыль: +' + (ch.coins - cost) + ' 🪙  +' + ch.arrows + ' 🏹  +' + ch.xp + ' ✨');
 }
 
 function startTowerFloor() {
@@ -102,7 +147,7 @@ function startTowerFloor() {
     enemies.push({ id: h.id, lvl: 1 + Math.floor(floor * 0.8), stars: Math.min(5, 1 + Math.floor(floor / 3)) });
   }
   const stage = {
-    id: 900 + floor, isTower: true, floor: floor,
+    id: 900 + floor, isTower: true, floor: floor, arenaTheme: 'rome',
     title: 'Башня Реквиема: Этаж ' + floor,
     xp: 80 + floor * 25, coins: 120 + floor * 40, arrows: 3 + Math.floor(floor * 1.1),
     waves: [enemies]
@@ -167,6 +212,7 @@ function renderCampaign() {
   const list = activeModeView === 'story' ? CHAPTERS : (activeModeView === 'arena' ? ARENA_TEAMS : TRIALS);
   list.forEach((ch, idx) => {
     const locked = activeModeView === 'story' && idx > state.cleared;
+    const canRaid = (activeModeView === 'story' && idx < state.cleared) || activeModeView === 'trials';
     const lastWave = ch.waves[ch.waves.length - 1];
     const bossId = lastWave[lastWave.length - 1].id;
     const bossHero = HERO_DB.find(x => x.id === bossId) || HERO_DB[0];
@@ -182,6 +228,16 @@ function renderCampaign() {
     info.className = 'ch-info';
     info.innerHTML = '<h3>' + ch.title + '</h3><p>' + ch.desc + '</p><p style="color:#ffd700;margin-top:3px">+' + ch.coins + '🪙 +' + ch.arrows + '🏹</p>';
 
+    card.append(prev, info);
+
+    if (canRaid) {
+      const rBtn = document.createElement('button');
+      rBtn.className = 'raid-btn';
+      rBtn.textContent = '⚡ РЕЙД';
+      rBtn.onclick = () => instantRaid(ch);
+      card.appendChild(rBtn);
+    }
+
     const btn = document.createElement('button');
     btn.className = 'play-btn';
     btn.textContent = locked ? '🔒' : 'В БОЙ';
@@ -190,12 +246,71 @@ function renderCampaign() {
       if (ch.storyPre) playStory(ch.storyPre, () => startBattle(ch, activeModeView !== 'story'));
       else startBattle(ch, activeModeView !== 'story');
     };
+    card.appendChild(btn);
+    el.appendChild(card);
+  });
+}
 
-    card.append(prev, info, btn);
+function renderQuests() {
+  const el = document.getElementById('quests-list');
+  el.innerHTML = '<div class="sec-title"><span>Фонд Спидвагона и Миссии</span></div>';
+
+  // Бесплатный сундук раз в 1 час
+  const now = Date.now();
+  const waitMs = Math.max(0, (state.freeChestTime || 0) - now);
+  const minsLeft = Math.ceil(waitMs / 60000);
+  const chestCard = document.createElement('div');
+  chestCard.className = 'mode-banner boss';
+  chestCard.style.borderColor = '#ffd700';
+  chestCard.innerHTML = '<div class="ch-info"><h3 style="color:#ffd700">🎁 ПОСЫЛКА ФОНДА СПИДВАГОНА</h3><p>Бесплатные ресурсы каждые 60 минут (+250🪙 +8🏹)</p></div>';
+  const cBtn = document.createElement('button');
+  cBtn.className = 'play-btn';
+  cBtn.disabled = waitMs > 0;
+  cBtn.textContent = waitMs > 0 ? (minsLeft + ' мин') : 'ЗАБРАТЬ';
+  cBtn.onclick = () => {
+    state.coins += 250; state.arrows += 8;
+    state.freeChestTime = Date.now() + 3600000;
+    playSfx('gacha'); saveGame(); updateTopBar(); renderQuests();
+    showModal('ПОСЫЛКА ПОЛУЧЕНА!', '+250 🪙 и +8 🏹 от Фонда Спидвагона!');
+  };
+  chestCard.appendChild(cBtn);
+  el.appendChild(chestCard);
+
+  const qList = [
+    { id: 'q_wins', title: 'Победить в 3 сражениях', cur: state.quests.wins || 0, req: 3, coins: 350, arrows: 12 },
+    { id: 'q_packs', title: 'Открыть 1 пак в Гаче', cur: state.quests.packs || 0, req: 1, coins: 300, arrows: 15 },
+    { id: 'q_upgs', title: 'Улучшить героя или навык 2 раза', cur: state.quests.upgs || 0, req: 2, coins: 400, arrows: 10 },
+    { id: 'q_tower', title: 'Достичь 3-го этажа Башни Реквиема', cur: state.towerFloor || 1, req: 3, coins: 600, arrows: 25 }
+  ];
+
+  qList.forEach(q => {
+    const claimed = state.quests.claimed && state.quests.claimed[q.id];
+    const done = q.cur >= q.req;
+    const card = document.createElement('div');
+    card.className = 'mode-banner';
+    card.innerHTML = '<div class="ch-info"><h3>' + q.title + ' (' + Math.min(q.cur, q.req) + '/' + q.req + ')</h3><p style="color:#ffd700">Награда: +' + q.coins + '🪙 +' + q.arrows + '🏹</p></div>';
+    const btn = document.createElement('button');
+    btn.className = 'play-btn';
+    btn.disabled = claimed || !done;
+    btn.textContent = claimed ? '✓' : (done ? 'НАГРАДА' : 'В ПУТИ');
+    btn.onclick = () => {
+      state.coins += q.coins; state.arrows += q.arrows;
+      state.quests.claimed[q.id] = true;
+      playSfx('gacha'); saveGame(); updateTopBar(); renderQuests();
+    };
+    card.appendChild(btn);
     el.appendChild(card);
   });
 }
 function renderHeroes() {
+  const synBox = document.getElementById('synergy-box');
+  const syn = getSquadSynergy();
+  if (syn) {
+    synBox.innerHTML = '<div class="synergy-banner"><strong style="color:#ffd700">✨ СИНЕРГИЯ: ' + syn.name + '</strong><span style="color:#00e676;font-weight:800">' + syn.desc + '</span></div>';
+  } else {
+    synBox.innerHTML = '<div class="synergy-banner" style="opacity:0.75"><span>Собери 3 героев из одной части JoJo для бонуса отряда!</span></div>';
+  }
+
   const slotBar = document.getElementById('squad-slots');
   slotBar.innerHTML = '';
   for (let i = 0; i < 4; i++) {
@@ -385,22 +500,28 @@ function unlockHero(id) {
   if (hs.shards < rar.unlockCost) return;
   hs.shards -= rar.unlockCost; hs.unlocked = true; hs.stars = rar.startStar;
   if (state.squad.length < 4) state.squad.push(id);
+  state.quests.upgs = (state.quests.upgs || 0) + 1;
   playSfx('gacha'); saveGame(); openHeroDetail(id);
 }
 function lvlUpHero(id) {
   const hs = state.heroes[id]; const cost = hs.lvl * 180;
   if (state.coins < cost) return;
-  state.coins -= cost; hs.lvl++; playSfx('heal'); saveGame(); updateTopBar(); openHeroDetail(id);
+  state.coins -= cost; hs.lvl++;
+  state.quests.upgs = (state.quests.upgs || 0) + 1;
+  playSfx('heal'); saveGame(); updateTopBar(); openHeroDetail(id);
 }
 function starUpHero(id) {
   const hs = state.heroes[id]; const req = hs.stars * 20;
   if (hs.stars >= 5 || hs.shards < req) return;
-  hs.shards -= req; hs.stars++; playSfx('gacha'); saveGame(); openHeroDetail(id);
+  hs.shards -= req; hs.stars++;
+  state.quests.upgs = (state.quests.upgs || 0) + 1;
+  playSfx('gacha'); saveGame(); openHeroDetail(id);
 }
 function upgSkill(id, idx) {
   const hs = state.heroes[id]; const cost = (hs.skillLvls[idx] || 1) * 130;
   if (state.coins < cost) return;
   state.coins -= cost; hs.skillLvls[idx] = (hs.skillLvls[idx] || 1) + 1;
+  state.quests.upgs = (state.quests.upgs || 0) + 1;
   playSfx('heal'); saveGame(); updateTopBar(); openHeroDetail(id);
 }
 function toggleSquad(id) {
@@ -443,6 +564,7 @@ function openPack(packId) {
   const cur = p.costType === 'coins' ? state.coins : state.arrows;
   if (!p || cur < p.cost) return showModal('Не хватает ресурсов', 'Пройди главы саги, Башню Реквиема или фарм-испытания.');
   if (p.costType === 'coins') state.coins -= p.cost; else state.arrows -= p.cost;
+  state.quests.packs = (state.quests.packs || 0) + 1;
 
   const legends = HERO_DB.filter(h => h.rarity === 'LEGEND');
   const drops = Array(0);
@@ -487,8 +609,15 @@ function startBattle(stage, isTrial) {
   const canvas = document.getElementById('battle-canvas');
   canvas.width = canvas.clientWidth || window.innerWidth;
   canvas.height = canvas.clientHeight || (window.innerHeight - 160);
+
+  let theme = stage.arenaTheme || 'rome';
+  if (!stage.arenaTheme) {
+    if (stage.id <= 3 || stage.id === 'ar_2') theme = 'cairo';
+    else if (stage.id === 4 || stage.id === 101 || stage.id === 102) theme = 'morioh';
+  }
+
   battle = {
-    stage, isTrial, wave: 0, allies: Array(0), enemies: Array(0),
+    stage, isTrial, arenaTheme: theme, wave: 0, allies: Array(0), enemies: Array(0),
     active: null, targetIdx: 0, fx: Array(0), anims: Array(0), shake: 0, timeInvert: 0, busy: false, aiTimer: 0
   };
   loadWave();
@@ -499,11 +628,15 @@ function startBattle(stage, isTrial) {
 function loadWave() {
   const w = battle.stage.waves[battle.wave];
   const allyIds = state.squad.length ? state.squad : ['kakyoin'];
+  const syn = getSquadSynergy();
   battle.allies = allyIds.map(id => {
     const h = HERO_DB.find(x => x.id === id);
     const hs = state.heroes[id];
     const st = getHeroStats(h, hs);
-    return { side: 'ally', h, hs, hp: st.hp, maxHp: st.hp, atk: st.atk, spd: st.spd, shield: 0, stun: 0, poison: 0, buff: 0, cd: Array(4).fill(0), gauge: 0, ox: 0, standFx: 0, drawX: 100, drawY: 200 };
+    const hp = syn ? Math.round(st.hp * syn.hpMult) : st.hp;
+    const atk = syn ? Math.round(st.atk * syn.atkMult) : st.atk;
+    const spd = syn ? (st.spd + syn.spdAdd) : st.spd;
+    return { side: 'ally', h, hs, hp: hp, maxHp: hp, atk: atk, spd: spd, shield: 0, stun: 0, poison: 0, buff: 0, cd: Array(4).fill(0), gauge: 0, ox: 0, standFx: 0, drawX: 100, drawY: 200 };
   });
   battle.enemies = w.map(e => {
     const h = HERO_DB.find(x => x.id === e.id);
@@ -547,11 +680,9 @@ function executeSkill(u, sk, skIdx) {
   if (!foes.length) return;
   const mainTarget = foes[Math.min(battle.targetIdx, foes.length - 1)] || foes[0];
 
-  // Дальние навыки не требуют прыжка к врагу, ближние — делают рывок
   const isRanged = ['beam', 'emerald', 'timestop', 'shield', 'heal', 'explosion'].includes(sk.fx);
   u.ox = isRanged ? (u.side === 'ally' ? 14 : -14) : (u.side === 'ally' ? 54 : -54);
 
-  // Запуск уникальной визуальной анимации навыка
   battle.anims.push({
     fx: sk.fx || 'punch',
     sx: u.drawX, sy: u.drawY,
@@ -610,6 +741,7 @@ function checkBattleState() {
       stopJoJoMusic(); cancelAnimationFrame(animId);
       const stg = battle.stage;
       state.coins += stg.coins; state.arrows += stg.arrows; state.xp += stg.xp;
+      state.quests.wins = (state.quests.wins || 0) + 1;
       if (!battle.isTrial && stg.id > state.cleared) state.cleared = stg.id;
       if (stg.isTower) state.towerFloor = (state.towerFloor || 1) + 1;
       playSfx('gacha'); saveGame(); updateTopBar();
@@ -695,7 +827,7 @@ function loopBattle() {
 
   ctx.save();
   if (battle.shake > 0.5) ctx.translate((Math.random() - 0.5) * battle.shake, (Math.random() - 0.5) * battle.shake);
-  drawEpicArena(ctx, w, h, tick, battle.timeInvert);
+  drawEpicArena(ctx, w, h, tick, battle.timeInvert, battle.arenaTheme);
 
   const all = [...battle.allies, ...battle.enemies].filter(x => x.hp > 0);
   if (!battle.active && !battle.busy && all.length) {
@@ -747,7 +879,6 @@ function loopBattle() {
   drawGroup(battle.allies, false);
   drawGroup(battle.enemies, true);
 
-  // Отрисовка уникальных спецэффектов навыков
   battle.anims.forEach((an, idx) => {
     an.life--;
     if (typeof drawSkillAnimation === 'function') drawSkillAnimation(ctx, an);

@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>JoJo: Stand Legends 13.0</title>
+<title>JoJo: Stand Legends 3D</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=50">
+<script src="https://cloudflare.com"></script>
 <style>
   #lobby-fx { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
   #skill-tooltip { position: absolute; bottom: 126px; left: 12px; right: 12px; background: rgba(16,10,44,0.97); border: 2px solid #ffd700; border-radius: 10px; padding: 10px; font-size: 12px; color: #fff; display: none; z-index: 60; box-shadow: 0 4px 20px rgba(0,0,0,0.85); }
@@ -16,6 +17,9 @@
   .manga-text { font-size: 13px; color: #fff; line-height: 1.45; font-style: italic; }
   .synergy-banner { background: linear-gradient(90deg, rgba(255,215,0,0.22), rgba(224,64,251,0.18)); border: 1.5px solid #ffd700; border-radius: 10px; padding: 7px 10px; margin-bottom: 10px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; }
   .raid-btn { padding: 8px 10px; border: 1.5px solid #ffd700; border-radius: 9px; background: linear-gradient(180deg, #ffe082, #ff8f00); color: #120726; font-weight: 900; font-size: 10px; cursor: pointer; margin-right: 5px; }
+  #battle-stage-wrap { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; }
+  #battle-3d { position: absolute; inset: 0; z-index: 1; }
+  #battle-canvas { position: absolute; inset: 0; z-index: 2; pointer-events: auto; background: transparent !important; }
 </style>
 </head>
 <body>
@@ -23,7 +27,7 @@
 <input type="file" id="photo-picker" accept="image/*" style="display:none" onchange="handleHeroPhotoUpload(event)">
 
 <div class="top-bar">
-  <div class="game-title">JOJO LEGENDS</div>
+  <div class="game-title">JOJO 3D LEGENDS</div>
   <div class="res-group">
     <div class="res-pill">🪙 <span id="res-coins">0</span></div>
     <div class="res-pill">🏹 <span id="res-arrows">0</span></div>
@@ -52,7 +56,10 @@
       <button class="hud-ctrl on" id="btn-sound" onclick="toggleSound()">🔊</button>
     </div>
   </div>
-  <canvas id="battle-canvas"></canvas>
+  <div id="battle-stage-wrap">
+    <div id="battle-3d"></div>
+    <canvas id="battle-canvas"></canvas>
+  </div>
   <div id="skill-tooltip"></div>
   <div id="skill-panel">
     <div id="active-turn-lbl"></div>
@@ -107,11 +114,12 @@
   <button class="play-btn" onclick="closeModal()">ПРОДОЛЖИТЬ</button>
 </div>
 
-<script src="data.js?v=40"></script>
-<script src="graphics.js?v=40"></script>
-<script src="art_arena.js?v=40"></script>
-<script src="art_stands.js?v=40"></script>
-<script src="art_heroes.js?v=40"></script>
-<script src="game.js?v=40"></script>
+<script src="data.js?v=50"></script>
+<script src="graphics.js?v=50"></script>
+<script src="art_arena.js?v=50"></script>
+<script src="art_stands.js?v=50"></script>
+<script src="art_heroes.js?v=50"></script>
+<script src="engine3d.js?v=50"></script>
+<script src="game.js?v=50"></script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 const SVG_SPRITE_CACHE = {};
+const SVG_NS = ['http:/', '/www.w3.org', '/2000/svg'].join('');
 
 function buildHeroSvgBody(id, pal) {
   if (id === 'iggy') {
@@ -213,7 +214,7 @@ function getHeroSvgImage(hero, onReady) {
   `;
 
   const svgStr = `
-    <svg xmlns="http://w3.org" width="120" height="150" viewBox="0 0 120 150">
+    <svg xmlns="${SVG_NS}" width="120" height="150" viewBox="0 0 120 150">
       <defs>
         <linearGradient id="body_${hero.id}" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stop-color="${pal.main}"/>

@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>JoJo: Stand Legends 11.0</title>
+<title>JoJo: Stand Legends 16-Bit</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=30">
 <style>
   #lobby-fx { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
-  #skill-tooltip { position: absolute; bottom: 126px; left: 12px; right: 12px; background: rgba(16,10,44,0.97); border: 2px solid #ffd700; border-radius: 10px; padding: 10px; font-size: 12px; color: #fff; display: none; z-index: 60; box-shadow: 0 4px 20px rgba(0,0,0,0.85); }
+  #skill-tooltip { position: absolute; bottom: 126px; left: 12px; right: 12px; background: #100a2c; border: 3px solid #ffd700; padding: 10px; font-size: 12px; color: #fff; display: none; z-index: 60; box-shadow: 4px 4px 0 #000; }
   #gacha-anim-stage { display: none; flex-direction: column; align-items: center; justify-content: center; margin: 12px 0; }
   #story-overlay { position: fixed; inset: 0; background: rgba(5, 2, 16, 0.92); z-index: 80; display: none; flex-direction: column; justify-content: flex-end; padding: 16px 14px 28px; }
-  .manga-box { background: linear-gradient(135deg, #251154, #0d0524); border: 2.5px solid #ffd700; border-radius: 14px; padding: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 0 30px rgba(224, 64, 251, 0.45); }
-  .manga-speaker { font-size: 13px; font-weight: 900; color: #ffd700; margin-bottom: 5px; text-transform: uppercase; }
-  .manga-text { font-size: 13px; color: #fff; line-height: 1.45; font-style: italic; }
-  .synergy-banner { background: linear-gradient(90deg, rgba(255,215,0,0.22), rgba(224,64,251,0.18)); border: 1.5px solid #ffd700; border-radius: 10px; padding: 7px 10px; margin-bottom: 10px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; }
-  .raid-btn { padding: 8px 10px; border: 1.5px solid #ffd700; border-radius: 9px; background: linear-gradient(180deg, #ffe082, #ff8f00); color: #120726; font-weight: 900; font-size: 10px; cursor: pointer; margin-right: 5px; }
+  .manga-box { background: #1e0c4a; border: 3px solid #ffd700; padding: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 4px 4px 0 #000; }
+  .manga-speaker { font-size: 12px; font-weight: 900; color: #ffd700; margin-bottom: 5px; text-transform: uppercase; }
+  .manga-text { font-size: 12px; color: #fff; line-height: 1.45; }
+  .synergy-banner { background: #1e0c4a; border: 2px solid #ffd700; padding: 7px 10px; margin-bottom: 10px; font-size: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 3px 3px 0 #000; }
+  .raid-btn { padding: 8px 10px; border: 2px solid #070312; background: #ffb300; color: #070312; font-weight: 900; font-size: 10px; cursor: pointer; margin-right: 5px; box-shadow: 3px 3px 0 #070312; }
 </style>
 </head>
 <body>
@@ -23,20 +23,20 @@
 <input type="file" id="photo-picker" accept="image/*" style="display:none" onchange="handleHeroPhotoUpload(event)">
 
 <div class="top-bar">
-  <div class="game-title">JOJO LEGENDS</div>
+  <div class="game-title">JOJO 16-BIT</div>
   <div class="res-group">
-    <div class="res-pill">🪙 <span id="res-coins">0</span></div>
-    <div class="res-pill">🏹 <span id="res-arrows">0</span></div>
-    <div class="res-pill">✨ <span id="res-xp">0</span></div>
+    <div class="res-pill">🪙<span id="res-coins">0</span></div>
+    <div class="res-pill">🏹<span id="res-arrows">0</span></div>
+    <div class="res-pill">✨<span id="res-xp">0</span></div>
   </div>
 </div>
 
 <div id="screen-campaign" class="screen active"><div class="content" id="campaign-list"></div></div>
 <div id="screen-heroes" class="screen"><div class="content">
-  <div class="sec-title"><span>Активный отряд (до 4)</span></div>
+  <div class="sec-title"><span>Отряд (до 4)</span></div>
   <div id="synergy-box"></div>
   <div class="squad-slot-bar" id="squad-slots"></div>
-  <div class="sec-title"><span>Коллекция бойцов (21)</span></div>
+  <div class="sec-title"><span>Герои (21)</span></div>
   <div class="hero-grid" id="hero-grid"></div>
 </div></div>
 <div id="screen-quests" class="screen"><div class="content" id="quests-list"></div></div>
@@ -44,7 +44,7 @@
 
 <div id="battle-screen" class="screen">
   <div id="battle-hud">
-    <button class="hud-ctrl" onclick="retreatBattle()">◀ Выход</button>
+    <button class="hud-ctrl" onclick="retreatBattle()">◀ ВЫХОД</button>
     <span id="battle-wave-lbl">Волна 1/2</span>
     <div style="display:flex;gap:4px">
       <button class="hud-ctrl" id="btn-auto" onclick="toggleAuto()">AUTO</button>
@@ -61,9 +61,9 @@
 </div>
 
 <div class="nav-bar">
-  <button class="nav-btn active" onclick="switchTab('campaign', this)">⚔️ РЕЖИМЫ</button>
+  <button class="nav-btn active" onclick="switchTab('campaign', this)">⚔️ БОЙ</button>
   <button class="nav-btn" onclick="switchTab('heroes', this)">👥 ГЕРОИ</button>
-  <button class="nav-btn" onclick="switchTab('quests', this)">📜 ЗАДАНИЯ</button>
+  <button class="nav-btn" onclick="switchTab('quests', this)">📜 КВЕСТЫ</button>
   <button class="nav-btn" onclick="switchTab('gacha', this)">🎰 ГАЧА</button>
 </div>
 
@@ -72,7 +72,7 @@
   <div class="hd-stage-wrap">
     <div class="pedestal-box"><canvas id="hd-avatar" width="126" height="148"></canvas></div>
     <div style="flex:1">
-      <div id="hd-meta" style="font-size:12px;color:#e1bee7;line-height:1.45;margin-bottom:8px"></div>
+      <div id="hd-meta" style="font-size:11px;color:#e1bee7;line-height:1.45;margin-bottom:8px"></div>
       <div class="hd-stats" id="hd-stats" style="margin-bottom:0"></div>
     </div>
   </div>
@@ -81,9 +81,9 @@
 </div>
 
 <div id="story-overlay" onclick="nextStoryLine()">
-  <div style="text-align:center;color:#ffd700;font-weight:900;font-size:11px;margin-bottom:8px;letter-spacing:1px">СЮЖЕТ МАНГИ JOJO • НАЖМИ ЧТОБЫ ПРОДОЛЖИТЬ ▶</div>
+  <div style="text-align:center;color:#ffd700;font-weight:900;font-size:10px;margin-bottom:8px">СЮЖЕТ МАНГИ • НАЖМИ ▶</div>
   <div class="manga-box">
-    <canvas id="story-portrait" width="76" height="92" style="border-radius:10px;border:2px solid #ffd700;background:#12072e;flex-shrink:0"></canvas>
+    <canvas id="story-portrait" width="76" height="92" style="border:2px solid #ffd700;background:#12072e;flex-shrink:0"></canvas>
     <div style="flex:1">
       <div class="manga-speaker" id="story-speaker"></div>
       <div class="manga-text" id="story-text"></div>
@@ -92,10 +92,10 @@
 </div>
 
 <div id="gacha-overlay">
-  <h2 style="color:#ffd700;margin:0">ПРОБУЖДЕНИЕ СТЕНДА</h2>
+  <h2 style="color:#ffd700;margin:0;font-size:16px">ПРОБУЖДЕНИЕ СТЕНДА</h2>
   <div id="gacha-anim-stage">
-    <canvas id="gacha-canvas" width="280" height="240" style="border-radius:16px;border:2px solid #ffd700;background:#0a031f"></canvas>
-    <div style="color:#ffd700;font-weight:900;font-size:12px;margin-top:10px;letter-spacing:1px">СТРЕЛА РЕКВИЕМА ПРОНЗАЕТ СУДЬБУ...</div>
+    <canvas id="gacha-canvas" width="280" height="240" style="border:3px solid #ffd700;background:#070312"></canvas>
+    <div style="color:#ffd700;font-weight:900;font-size:11px;margin-top:10px">СТРЕЛА ВЫБИРАЕТ ДОСТОЙНОГО...</div>
   </div>
   <div class="loot-grid" id="loot-grid"></div>
   <button class="play-btn" id="gacha-close-btn" onclick="closeGacha()">ЗАБРАТЬ</button>
@@ -107,11 +107,11 @@
   <button class="play-btn" onclick="closeModal()">ПРОДОЛЖИТЬ</button>
 </div>
 
-<script src="data.js?v=25"></script>
-<script src="graphics.js?v=25"></script>
-<script src="art_arena.js?v=25"></script>
-<script src="art_stands.js?v=25"></script>
-<script src="art_heroes.js?v=25"></script>
-<script src="game.js?v=25"></script>
+<script src="data.js?v=30"></script>
+<script src="graphics.js?v=30"></script>
+<script src="art_arena.js?v=30"></script>
+<script src="art_stands.js?v=30"></script>
+<script src="art_heroes.js?v=30"></script>
+<script src="game.js?v=30"></script>
 </body>
 </html>

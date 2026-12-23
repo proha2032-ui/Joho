@@ -613,7 +613,6 @@ function closeModal() {
   switchTab('campaign', document.querySelector('.nav-btn'));
 }
 
-let activeModeView = 'hub';
 
 function switchTab(tab, btn) {
   playSfx('click');

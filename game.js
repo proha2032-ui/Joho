@@ -1,19 +1,22 @@
-const SAVE_KEY = 'jojo_legends_4_save';
-let state = { coins: 1200, arrows: 45, xp: 0, cleared: 0, towerFloor: 1, squad: ['jotaro', 'kakyoin', 'giorno', 'polnareff'], heroes: {}, customImgs: {} };
+const SAVE_KEY = 'jojo_legends_9_save';
+let state = { coins: 450, arrows: 15, xp: 0, cleared: 0, towerFloor: 1, squad: ['kakyoin', 'polnareff', 'joseph', 'avdol'], heroes: {}, customImgs: {} };
 let activeDetailId = null, autoBattle = false, battleSpeed = 1, battle = null, animId = null, tick = 0, pedestalAnim = null, activeModeView = 'hub';
-const loadedCustomImgs = {};
+let storyQueue = Array(0), storyCallback = null;
 
 function defaultSave() {
   const heroes = {};
   HERO_DB.forEach(h => {
+    const rar = RARITY[h.rarity] || RARITY.COMMON;
+    const starter = ['kakyoin', 'polnareff', 'joseph', 'avdol'].includes(h.id);
     heroes[h.id] = {
-      unlocked: ['jotaro', 'kakyoin', 'giorno', 'polnareff'].includes(h.id),
-      shards: h.id === 'jotaro' ? 12 : 4,
-      lvl: 1, stars: 1,
+      unlocked: starter,
+      shards: starter ? 0 : (h.id === 'okuyasu' ? 6 : 2),
+      lvl: 1,
+      stars: rar.startStar,
       skillLvls: Array(4).fill(1)
     };
   });
-  return { coins: 1200, arrows: 45, xp: 0, cleared: 0, towerFloor: 1, squad: ['jotaro', 'kakyoin', 'giorno', 'polnareff'], heroes, customImgs: {} };
+  return { coins: 450, arrows: 15, xp: 0, cleared: 0, towerFloor: 1, squad: ['kakyoin', 'polnareff', 'joseph', 'avdol'], heroes, customImgs: {} };
 }
 
 function loadSave() {
@@ -21,15 +24,9 @@ function loadSave() {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
     state = Object.assign(defaultSave(), raw || {});
     if (!state.customImgs) state.customImgs = {};
-    if (!state.towerFloor) state.towerFloor = 1;
     HERO_DB.forEach(h => {
       if (!state.heroes[h.id]) state.heroes[h.id] = defaultSave().heroes[h.id];
       if (!Array.isArray(state.heroes[h.id].skillLvls)) state.heroes[h.id].skillLvls = Array(4).fill(1);
-      if (state.customImgs[h.id]) {
-        const im = new Image();
-        im.src = state.customImgs[h.id];
-        loadedCustomImgs[h.id] = im;
-      }
     });
   } catch (e) { state = defaultSave(); }
 }
@@ -38,9 +35,34 @@ function saveGame() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
+function playStory(lines, cb) {
+  if (!lines || !lines.length) { if (cb) cb(); return; }
+  storyQueue = lines.slice();
+  storyCallback = cb;
+  document.getElementById('story-overlay').style.display = 'flex';
+  nextStoryLine();
+}
+
+function nextStoryLine() {
+  if (!storyQueue.length) {
+    document.getElementById('story-overlay').style.display = 'none';
+    if (storyCallback) { const fn = storyCallback; storyCallback = null; fn(); }
+    return;
+  }
+  playSfx('click');
+  const line = storyQueue.shift();
+  const hObj = HERO_DB.find(x => x.id === line.hero) || HERO_DB[0];
+  document.getElementById('story-speaker').textContent = line.name;
+  document.getElementById('story-text').textContent = line.text;
+  const pCvs = document.getElementById('story-portrait');
+  const pCtx = pCvs.getContext('2d');
+  pCtx.clearRect(0, 0, pCvs.width, pCvs.height);
+  drawFullFighter(pCtx, hObj, 38, 60, 0.98, false, 0, true);
+}
+
 function getHeroStats(h, hs) {
-  const starMult = 1 + (hs.stars - 1) * 0.28;
-  const lvlMult = 1 + (hs.lvl - 1) * 0.14;
+  const starMult = 1 + (hs.stars - 1) * 0.26;
+  const lvlMult = 1 + (hs.lvl - 1) * 0.13;
   const skBonus = 1 + ((hs.skillLvls[0] || 1) - 1) * 0.06;
   return {
     hp: Math.round(h.baseHp * starMult * lvlMult),
@@ -53,6 +75,125 @@ function updateTopBar() {
   document.getElementById('res-coins').textContent = state.coins;
   document.getElementById('res-arrows').textContent = state.arrows;
   document.getElementById('res-xp').textContent = state.xp;
+}
+function switchTab(tab, btn) {
+  playSfx('click');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  if (tab === 'campaign') { activeModeView = 'hub'; renderCampaign(); }
+  if (tab === 'heroes') renderHeroes();
+  if (tab === 'gacha') renderGacha();
+}
+
+function openModeSub(view) {
+  playSfx('click');
+  activeModeView = view;
+  renderCampaign();
+}
+
+function startTowerFloor() {
+  const floor = (state.towerFloor || 1);
+  const count = Math.min(4, 2 + Math.floor(floor / 3));
+  const enemies = Array(0);
+  for (let i = 0; i < count; i++) {
+    const h = HERO_DB[(floor * 3 + i * 5) % HERO_DB.length];
+    enemies.push({ id: h.id, lvl: 1 + Math.floor(floor * 0.8), stars: Math.min(5, 1 + Math.floor(floor / 3)) });
+  }
+  const stage = {
+    id: 900 + floor, isTower: true, floor: floor,
+    title: 'Башня Реквиема: Этаж ' + floor,
+    xp: 80 + floor * 25, coins: 120 + floor * 40, arrows: 3 + Math.floor(floor * 1.1),
+    waves: [enemies]
+  };
+  startBattle(stage, true);
+}
+
+function renderCampaign() {
+  const el = document.getElementById('campaign-list');
+  el.innerHTML = '';
+  const floor = state.towerFloor || 1;
+
+  if (activeModeView === 'hub') {
+    const t = document.createElement('div');
+    t.className = 'sec-title';
+    t.innerHTML = '<span>Выбор режима</span><span>Этаж башни: ' + floor + '</span>';
+    el.appendChild(t);
+
+    const modes = [
+      { hero: 'jotaro', title: '🗺️ СЮЖЕТНАЯ САГА JOJO', desc: 'Диалоги из манги и 7 глав от Каира до Steel Ball Run • ' + state.cleared + '/' + CHAPTERS.length, badge: 'СЮЖЕТ', color: '#ffd700', fn: () => openModeSub('story') },
+      { hero: 'giorno', title: '🗼 БАШНЯ РЕКВИЕМА', desc: 'Бесконечные этажи с растущей наградой • Этаж ' + floor, badge: 'ЭТАЖ ' + floor, color: '#e040fb', boss: true, fn: () => startTowerFloor() },
+      { hero: 'dio', title: '🏟️ АРЕНА КОЛИЗЕЯ (4 НА 4)', desc: 'Битвы против легендарных составов вселенной JoJo', badge: 'ТУРНИР', color: '#ff5252', fn: () => openModeSub('arena') },
+      { hero: 'joseph', title: '⚡ ИСПЫТАНИЯ ХАМОНА', desc: 'Добыча монет и Стрел для Гачи', badge: 'ФАРМ', color: '#00e676', fn: () => openModeSub('trials') }
+    ];
+
+    modes.forEach(m => {
+      const hObj = HERO_DB.find(x => x.id === m.hero) || HERO_DB[0];
+      const card = document.createElement('div');
+      card.className = 'mode-banner' + (m.boss ? ' boss' : '');
+      card.style.borderColor = m.color;
+      card.onclick = m.fn;
+
+      const prev = document.createElement('canvas');
+      prev.className = 'mode-preview'; prev.width = 58; prev.height = 68;
+      drawFullFighter(prev.getContext('2d'), hObj, 29, 44, 0.78, true, 0, true);
+
+      const info = document.createElement('div');
+      info.className = 'ch-info';
+      info.innerHTML = '<h3 style="color:' + m.color + '">' + m.title + '</h3><p>' + m.desc + '</p>';
+
+      const btn = document.createElement('button');
+      btn.className = 'play-btn';
+      btn.textContent = m.badge;
+
+      card.append(prev, info, btn);
+      el.appendChild(card);
+    });
+    return;
+  }
+
+  const backBar = document.createElement('div');
+  backBar.className = 'sec-title';
+  const backBtn = document.createElement('button');
+  backBtn.className = 'hud-ctrl on';
+  backBtn.textContent = '◀ Все режимы';
+  backBtn.onclick = () => openModeSub('hub');
+  const titleSpan = document.createElement('span');
+  titleSpan.textContent = activeModeView === 'story' ? 'Сюжетная сага' : (activeModeView === 'arena' ? 'Арена Колизея' : 'Испытания');
+  backBar.append(backBtn, titleSpan);
+  el.appendChild(backBar);
+
+  const list = activeModeView === 'story' ? CHAPTERS : (activeModeView === 'arena' ? ARENA_TEAMS : TRIALS);
+  list.forEach((ch, idx) => {
+    const locked = activeModeView === 'story' && idx > state.cleared;
+    const lastWave = ch.waves[ch.waves.length - 1];
+    const bossId = lastWave[lastWave.length - 1].id;
+    const bossHero = HERO_DB.find(x => x.id === bossId) || HERO_DB[0];
+
+    const card = document.createElement('div');
+    card.className = 'mode-banner' + (locked ? ' locked' : '') + (ch.boss ? ' boss' : '');
+
+    const prev = document.createElement('canvas');
+    prev.className = 'mode-preview'; prev.width = 58; prev.height = 68;
+    drawFullFighter(prev.getContext('2d'), bossHero, 29, 44, 0.78, true, 0, true);
+
+    const info = document.createElement('div');
+    info.className = 'ch-info';
+    info.innerHTML = '<h3>' + ch.title + '</h3><p>' + ch.desc + '</p><p style="color:#ffd700;margin-top:3px">+' + ch.coins + '🪙 +' + ch.arrows + '🏹</p>';
+
+    const btn = document.createElement('button');
+    btn.className = 'play-btn';
+    btn.textContent = locked ? '🔒' : 'В БОЙ';
+    btn.disabled = locked;
+    btn.onclick = () => {
+      if (ch.storyPre) playStory(ch.storyPre, () => startBattle(ch, activeModeView !== 'story'));
+      else startBattle(ch, activeModeView !== 'story');
+    };
+
+    card.append(prev, info, btn);
+    el.appendChild(card);
+  });
 }
 function renderHeroes() {
   const slotBar = document.getElementById('squad-slots');
@@ -76,13 +217,14 @@ function renderHeroes() {
   grid.innerHTML = '';
   HERO_DB.forEach(h => {
     const hs = state.heroes[h.id];
+    const rar = RARITY[h.rarity] || RARITY.COMMON;
     const inSquad = state.squad.includes(h.id);
-    const req = hs.unlocked ? hs.stars * 12 : h.unlockShards;
+    const req = hs.unlocked ? hs.stars * 20 : rar.unlockCost;
     const pct = Math.min(100, Math.round((hs.shards / req) * 100));
 
     const card = document.createElement('div');
     card.className = 'tmnt-card' + (inSquad ? ' in-squad' : '') + (!hs.unlocked ? ' locked' : '');
-    card.style.borderColor = inSquad ? '#00e676' : RARITY[h.rarity].color;
+    card.style.borderColor = inSquad ? '#00e676' : rar.color;
 
     const pWrap = document.createElement('div');
     pWrap.className = 'tmnt-portrait-wrap';
@@ -115,7 +257,7 @@ function renderHeroes() {
 
     const foot = document.createElement('div');
     foot.className = 'tmnt-card-foot';
-    foot.innerHTML = '<div class="tmnt-card-name" style="color:' + RARITY[h.rarity].color + '">' + h.name + '</div>' +
+    foot.innerHTML = '<div class="tmnt-card-name" style="color:' + rar.color + '">' + h.name + '</div>' +
       '<div class="shard-bar"><div class="shard-fill" style="width:' + pct + '%"></div><div class="shard-txt">' + hs.shards + '/' + req + '</div></div>';
 
     card.append(pWrap, foot);
@@ -123,18 +265,20 @@ function renderHeroes() {
     grid.appendChild(card);
   });
 }
+
 function openHeroDetail(id) {
   playSfx('click');
   activeDetailId = id;
   const h = HERO_DB.find(x => x.id === id);
   const hs = state.heroes[id];
+  const rar = RARITY[h.rarity] || RARITY.COMMON;
   const st = getHeroStats(h, hs);
   const inSquad = state.squad.includes(id);
-  const reqStar = hs.stars * 12;
+  const reqStar = hs.stars * 20;
 
   document.getElementById('hd-name').textContent = h.name + ' • ' + h.stand;
-  document.getElementById('hd-name').style.color = RARITY[h.rarity].color;
-  document.getElementById('hd-meta').innerHTML = RARITY[h.rarity].label + ' • ' + CLASSES[h.cls].name + '<br><span style="color:#ffd700">' + '★'.repeat(hs.stars) + '</span> • Ур.' + hs.lvl;
+  document.getElementById('hd-name').style.color = rar.color;
+  document.getElementById('hd-meta').innerHTML = rar.label + ' • ' + CLASSES[h.cls].name + '<br><span style="color:#ffd700">' + '★'.repeat(hs.stars) + '☆'.repeat(5 - hs.stars) + '</span> • Ур.' + hs.lvl;
 
   if (pedestalAnim) cancelAnimationFrame(pedestalAnim);
   const av = document.getElementById('hd-avatar');
@@ -144,7 +288,7 @@ function openHeroDetail(id) {
     pTick++;
     const pCtx = av.getContext('2d');
     pCtx.clearRect(0, 0, av.width, av.height);
-    pCtx.strokeStyle = RARITY[h.rarity].color;
+    pCtx.strokeStyle = rar.color;
     pCtx.lineWidth = 2;
     pCtx.beginPath(); pCtx.ellipse(63, 126, 42, 11, 0, 0, Math.PI * 2); pCtx.stroke();
     drawFullFighter(pCtx, h, 63, 88, 1.32, false, pTick, true);
@@ -166,12 +310,12 @@ function openHeroDetail(id) {
   };
 
   if (!hs.unlocked) {
-    const canUnlock = hs.shards >= h.unlockShards;
-    mkBtn('ОТКРЫТЬ (' + hs.shards + '/' + h.unlockShards + ')', canUnlock ? '#00e676' : '#444', '#000', () => unlockHero(id));
+    const canUnlock = hs.shards >= rar.unlockCost;
+    mkBtn('ОТКРЫТЬ (' + hs.shards + '/' + rar.unlockCost + ')', canUnlock ? '#00e676' : '#444', '#000', () => unlockHero(id));
   } else {
     const canStar = hs.stars < 5 && hs.shards >= reqStar;
-    mkBtn('УР.+1 (' + (hs.lvl * 120) + '🪙)', '#ffd700', '#000', () => lvlUpHero(id));
-    mkBtn('ЗВЕЗДА (' + hs.shards + '/' + reqStar + ')', canStar ? '#e040fb' : '#333', '#fff', () => starUpHero(id));
+    mkBtn('УР.+1 (' + (hs.lvl * 180) + '🪙)', '#ffd700', '#000', () => lvlUpHero(id));
+    mkBtn(hs.stars >= 5 ? 'MAX 5★' : 'ЗВЕЗДА (' + hs.shards + '/' + reqStar + ')', canStar ? '#e040fb' : '#333', '#fff', () => starUpHero(id));
     mkBtn(inSquad ? 'УБРАТЬ' : 'В ОТРЯД', inSquad ? '#ff5252' : '#00e5ff', '#000', () => toggleSquad(id));
   }
   mkBtn('📷 ФОТО', '#7e57c2', '#fff', () => document.getElementById('photo-picker').click());
@@ -181,7 +325,7 @@ function openHeroDetail(id) {
   h.skills.forEach((sk, i) => {
     const locked = hs.stars < sk.reqStar;
     const slvl = hs.skillLvls[i] || 1;
-    const cost = slvl * 80;
+    const cost = slvl * 130;
     const item = document.createElement('div');
     item.className = 'skill-item' + (locked ? ' locked-sk' : '');
 
@@ -221,9 +365,7 @@ function handleHeroPhotoUpload(e) {
       const c = document.createElement('canvas');
       c.width = 140; c.height = 140;
       c.getContext('2d').drawImage(img, 0, 0, 140, 140);
-      const dataUrl = c.toDataURL('image/jpeg', 0.82);
-      state.customImgs[activeDetailId] = dataUrl;
-      loadedCustomImgs[activeDetailId] = img;
+      state.customImgs[activeDetailId] = c.toDataURL('image/jpeg', 0.82);
       saveGame();
       openHeroDetail(activeDetailId);
     };
@@ -239,23 +381,24 @@ function closeHeroDetail() {
 }
 function unlockHero(id) {
   const h = HERO_DB.find(x => x.id === id); const hs = state.heroes[id];
-  if (hs.shards < h.unlockShards) return;
-  hs.shards -= h.unlockShards; hs.unlocked = true;
+  const rar = RARITY[h.rarity] || RARITY.COMMON;
+  if (hs.shards < rar.unlockCost) return;
+  hs.shards -= rar.unlockCost; hs.unlocked = true; hs.stars = rar.startStar;
   if (state.squad.length < 4) state.squad.push(id);
   playSfx('gacha'); saveGame(); openHeroDetail(id);
 }
 function lvlUpHero(id) {
-  const hs = state.heroes[id]; const cost = hs.lvl * 120;
+  const hs = state.heroes[id]; const cost = hs.lvl * 180;
   if (state.coins < cost) return;
   state.coins -= cost; hs.lvl++; playSfx('heal'); saveGame(); updateTopBar(); openHeroDetail(id);
 }
 function starUpHero(id) {
-  const hs = state.heroes[id]; const req = hs.stars * 12;
+  const hs = state.heroes[id]; const req = hs.stars * 20;
   if (hs.stars >= 5 || hs.shards < req) return;
   hs.shards -= req; hs.stars++; playSfx('gacha'); saveGame(); openHeroDetail(id);
 }
 function upgSkill(id, idx) {
-  const hs = state.heroes[id]; const cost = (hs.skillLvls[idx] || 1) * 80;
+  const hs = state.heroes[id]; const cost = (hs.skillLvls[idx] || 1) * 130;
   if (state.coins < cost) return;
   state.coins -= cost; hs.skillLvls[idx] = (hs.skillLvls[idx] || 1) + 1;
   playSfx('heal'); saveGame(); updateTopBar(); openHeroDetail(id);
@@ -294,10 +437,11 @@ function renderGacha() {
     el.appendChild(card);
   });
 }
+
 function openPack(packId) {
   const p = GACHA_PACKS.find(x => x.id === packId);
   const cur = p.costType === 'coins' ? state.coins : state.arrows;
-  if (!p || cur < p.cost) return showModal('Не хватает ресурсов', 'Пройди главы кампании или фарм-испытания, чтобы накопить на пак.');
+  if (!p || cur < p.cost) return showModal('Не хватает ресурсов', 'Пройди главы саги, Башню Реквиема или фарм-испытания.');
   if (p.costType === 'coins') state.coins -= p.cost; else state.arrows -= p.cost;
 
   const legends = HERO_DB.filter(h => h.rarity === 'LEGEND');
@@ -307,7 +451,7 @@ function openPack(packId) {
     if (p.guaranteedLegend && i === p.cardsCount - 1) pool = legends;
     else if (Math.random() < p.minLegendChance) pool = legends;
     const h = pool[Math.floor(Math.random() * pool.length)];
-    const shards = h.rarity === 'LEGEND' ? 6 : (h.rarity === 'EPIC' ? 5 : 4);
+    const shards = h.rarity === 'LEGEND' ? 5 : (h.rarity === 'EPIC' ? 4 : 3);
     state.heroes[h.id].shards += shards;
     drops.push({ h, shards });
   }
@@ -316,21 +460,17 @@ function openPack(packId) {
   const overlay = document.getElementById('gacha-overlay');
   const grid = document.getElementById('loot-grid');
   const animBox = document.getElementById('gacha-anim-stage');
-  grid.innerHTML = '';
-  grid.style.display = 'none';
-  animBox.style.display = 'flex';
-  overlay.style.display = 'flex';
+  grid.innerHTML = ''; grid.style.display = 'none'; animBox.style.display = 'flex'; overlay.style.display = 'flex';
   playSfx('timestop');
 
   setTimeout(() => {
-    playSfx('gacha');
-    animBox.style.display = 'none';
-    grid.style.display = 'grid';
+    playSfx('gacha'); animBox.style.display = 'none'; grid.style.display = 'grid';
     drops.forEach((d, i) => {
+      const rar = RARITY[d.h.rarity] || RARITY.COMMON;
       const item = document.createElement('div');
-      item.className = 'loot-card ' + RARITY[d.h.rarity].cls;
+      item.className = 'loot-card ' + rar.cls;
       item.style.animationDelay = (i * 0.08) + 's';
-      item.innerHTML = '<div style="font-size:9px;color:' + RARITY[d.h.rarity].color + ';font-weight:900">' + RARITY[d.h.rarity].label + '</div>' +
+      item.innerHTML = '<div style="font-size:9px;color:' + rar.color + ';font-weight:900">' + rar.label + '</div>' +
         '<div style="font-size:13px;font-weight:900;margin:4px 0">' + d.h.name + '</div>' +
         '<div style="font-size:10px;color:#ccc">' + d.h.stand + '</div>' +
         '<div style="font-size:12px;color:#ffd700;font-weight:bold;margin-top:4px">+' + d.shards + ' осколков</div>';
@@ -339,7 +479,6 @@ function openPack(packId) {
   }, 850);
 }
 function closeGacha() { document.getElementById('gacha-overlay').style.display = 'none'; }
-
 function startBattle(stage, isTrial) {
   playSfx('click');
   startJoJoMusic();
@@ -350,7 +489,7 @@ function startBattle(stage, isTrial) {
   canvas.height = canvas.clientHeight || (window.innerHeight - 160);
   battle = {
     stage, isTrial, wave: 0, allies: Array(0), enemies: Array(0),
-    active: null, targetIdx: 0, fx: Array(0), shake: 0, timeInvert: 0, busy: false, aiTimer: 0
+    active: null, targetIdx: 0, fx: Array(0), anims: Array(0), shake: 0, timeInvert: 0, busy: false, aiTimer: 0
   };
   loadWave();
   if (animId) cancelAnimationFrame(animId);
@@ -359,7 +498,7 @@ function startBattle(stage, isTrial) {
 
 function loadWave() {
   const w = battle.stage.waves[battle.wave];
-  const allyIds = state.squad.length ? state.squad : ['jotaro'];
+  const allyIds = state.squad.length ? state.squad : ['kakyoin'];
   battle.allies = allyIds.map(id => {
     const h = HERO_DB.find(x => x.id === id);
     const hs = state.heroes[id];
@@ -374,6 +513,7 @@ function loadWave() {
   battle.targetIdx = 0; battle.active = null; battle.busy = false;
   document.getElementById('battle-wave-lbl').textContent = 'Волна ' + (battle.wave + 1) + '/' + battle.stage.waves.length;
 }
+
 function toggleAuto() { autoBattle = !autoBattle; document.getElementById('btn-auto').classList.toggle('on', autoBattle); }
 function toggleSpeed() { battleSpeed = battleSpeed === 1 ? 2 : 1; document.getElementById('btn-speed').textContent = 'x' + battleSpeed; }
 function toggleSound() {
@@ -401,15 +541,27 @@ function useSkill(skIdx) {
 function executeSkill(u, sk, skIdx) {
   battle.busy = true;
   u.cd[skIdx] = sk.cd;
-  u.standFx = 38;
-  u.ox = u.side === 'ally' ? 38 : -38;
+  u.standFx = 42;
   const foes = (u.side === 'ally' ? battle.enemies : battle.allies).filter(x => x.hp > 0);
   const mates = (u.side === 'ally' ? battle.allies : battle.enemies).filter(x => x.hp > 0);
   if (!foes.length) return;
   const mainTarget = foes[Math.min(battle.targetIdx, foes.length - 1)] || foes[0];
 
+  // Дальние навыки не требуют прыжка к врагу, ближние — делают рывок
+  const isRanged = ['beam', 'emerald', 'timestop', 'shield', 'heal', 'explosion'].includes(sk.fx);
+  u.ox = isRanged ? (u.side === 'ally' ? 14 : -14) : (u.side === 'ally' ? 54 : -54);
+
+  // Запуск уникальной визуальной анимации навыка
+  battle.anims.push({
+    fx: sk.fx || 'punch',
+    sx: u.drawX, sy: u.drawY,
+    tx: mainTarget.drawX, ty: mainTarget.drawY,
+    color: u.h.standColor,
+    life: 28, maxLife: 28
+  });
+
   if (sk.fx === 'timestop') { battle.timeInvert = 48; playSfx('timestop'); }
-  else if (sk.fx === 'explosion') { battle.shake = 14; playSfx('explosion'); }
+  else if (sk.fx === 'explosion') { battle.shake = 15; playSfx('explosion'); }
   else if (sk.type.includes('heal') || sk.type.includes('shield')) { playSfx('heal'); }
   else { battle.shake = 7; playSfx('punch'); }
 
@@ -440,7 +592,7 @@ function executeSkill(u, sk, skIdx) {
     if (!battle) return;
     u.ox = 0; battle.active = null; battle.busy = false; battle.aiTimer = 0;
     checkBattleState();
-  }, 420 / battleSpeed);
+  }, 450 / battleSpeed);
 }
 
 function checkBattleState() {
@@ -456,11 +608,14 @@ function checkBattleState() {
       battle.wave++; loadWave();
     } else {
       stopJoJoMusic(); cancelAnimationFrame(animId);
-      state.coins += battle.stage.coins; state.arrows += battle.stage.arrows; state.xp += battle.stage.xp;
-      if (!battle.isTrial && battle.stage.id > state.cleared) state.cleared = battle.stage.id;
-      if (battle.stage.isTower) state.towerFloor = (state.towerFloor || 1) + 1;
+      const stg = battle.stage;
+      state.coins += stg.coins; state.arrows += stg.arrows; state.xp += stg.xp;
+      if (!battle.isTrial && stg.id > state.cleared) state.cleared = stg.id;
+      if (stg.isTower) state.towerFloor = (state.towerFloor || 1) + 1;
       playSfx('gacha'); saveGame(); updateTopBar();
-      showModal('ПОБЕДА!', '+' + battle.stage.coins + ' 🪙  +' + battle.stage.arrows + ' 🏹  +' + battle.stage.xp + ' ✨');
+      const finishWin = () => showModal('ПОБЕДА!', '+' + stg.coins + ' 🪙  +' + stg.arrows + ' 🏹  +' + stg.xp + ' ✨');
+      if (stg.storyPost) playStory(stg.storyPost, finishWin);
+      else finishWin();
     }
   }
 }
@@ -592,6 +747,13 @@ function loopBattle() {
   drawGroup(battle.allies, false);
   drawGroup(battle.enemies, true);
 
+  // Отрисовка уникальных спецэффектов навыков
+  battle.anims.forEach((an, idx) => {
+    an.life--;
+    if (typeof drawSkillAnimation === 'function') drawSkillAnimation(ctx, an);
+    if (an.life <= 0) battle.anims.splice(idx, 1);
+  });
+
   battle.fx.forEach((f, idx) => {
     f.life--; f.y -= 1.2;
     if (typeof drawHitImpact === 'function') drawHitImpact(ctx, f);
@@ -613,124 +775,6 @@ function closeModal() {
   switchTab('campaign', document.querySelector('.nav-btn'));
 }
 
-
-function switchTab(tab, btn) {
-  playSfx('click');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('screen-' + tab).classList.add('active');
-  if (tab === 'campaign') { activeModeView = 'hub'; renderCampaign(); }
-  if (tab === 'heroes') renderHeroes();
-  if (tab === 'gacha') renderGacha();
-}
-
-function openModeSub(view) {
-  playSfx('click');
-  activeModeView = view;
-  renderCampaign();
-}
-
-function startTowerFloor() {
-  const floor = (state.towerFloor || 1);
-  const pool = HERO_DB;
-  const count = Math.min(4, 2 + Math.floor(floor / 3));
-  const enemies = Array(0);
-  for (let i = 0; i < count; i++) {
-    const h = pool[(floor * 3 + i * 5) % pool.length];
-    enemies.push({ id: h.id, lvl: 1 + Math.floor(floor * 0.8), stars: Math.min(5, 1 + Math.floor(floor / 4)) });
-  }
-  const stage = {
-    id: 900 + floor, isTower: true, floor: floor,
-    title: 'Башня Реквиема: Этаж ' + floor,
-    xp: 120 + floor * 35, coins: 200 + floor * 60, arrows: 6 + Math.floor(floor * 1.5),
-    waves: [enemies]
-  };
-  startBattle(stage, true);
-}
-
-function renderCampaign() {
-  const el = document.getElementById('campaign-list');
-  el.innerHTML = '';
-  const floor = state.towerFloor || 1;
-
-  if (activeModeView === 'hub') {
-    const t = document.createElement('div');
-    t.className = 'sec-title';
-    t.innerHTML = '<span>Выбор игрового режима</span><span>Этаж башни: ' + floor + '</span>';
-    el.appendChild(t);
-
-    const modes = [
-      { id: 'story', hero: 'jotaro', title: '🗺️ СЮЖЕТНАЯ КАМПАНИЯ', desc: '7 глав от Колизея Рима до Любовного Поезда • Пройдено: ' + state.cleared + '/' + CHAPTERS.length, badge: 'ИСТОРИЯ', color: '#ffd700', fn: () => openModeSub('story') },
-      { id: 'tower', hero: 'giorno', title: '🗼 БАШНЯ РЕКВИЕМА', desc: 'Бесконечный штурм этажей с растущей наградой • Текущий этаж: ' + floor, badge: 'ЭТАЖ ' + floor, color: '#e040fb', boss: true, fn: () => startTowerFloor() },
-      { id: 'arena', hero: 'dio', title: '🏟️ АРЕНА КОЛИЗЕЯ (4 НА 4)', desc: 'Битвы против легендарных составов вселенной JoJo', badge: 'ТУРНИР', color: '#ff5252', fn: () => openModeSub('arena') },
-      { id: 'trials', hero: 'joseph', title: '⚡ ИСПЫТАНИЯ ХАМОНА', desc: 'Ежедневный фарм монет, опыта и Стрел Реквиема для Гачи', badge: 'ФАРМ', color: '#00e676', fn: () => openModeSub('trials') }
-    ];
-
-    modes.forEach(m => {
-      const hObj = HERO_DB.find(x => x.id === m.hero) || HERO_DB[0];
-      const card = document.createElement('div');
-      card.className = 'mode-banner' + (m.boss ? ' boss' : '');
-      card.style.borderColor = m.color;
-      card.onclick = m.fn;
-
-      const prev = document.createElement('canvas');
-      prev.className = 'mode-preview'; prev.width = 58; prev.height = 68;
-      drawFullFighter(prev.getContext('2d'), hObj, 29, 44, 0.78, true, 0, true);
-
-      const info = document.createElement('div');
-      info.className = 'ch-info';
-      info.innerHTML = '<h3 style="color:' + m.color + '">' + m.title + '</h3><p>' + m.desc + '</p>';
-
-      const btn = document.createElement('button');
-      btn.className = 'play-btn';
-      btn.textContent = m.badge;
-
-      card.append(prev, info, btn);
-      el.appendChild(card);
-    });
-    return;
-  }
-
-  const backBar = document.createElement('div');
-  backBar.className = 'sec-title';
-  const backBtn = document.createElement('button');
-  backBtn.className = 'hud-ctrl on';
-  backBtn.textContent = '◀ Все режимы';
-  backBtn.onclick = () => openModeSub('hub');
-  const titleSpan = document.createElement('span');
-  titleSpan.textContent = activeModeView === 'story' ? 'Сюжетная кампания' : (activeModeView === 'arena' ? 'Арена Колизея' : 'Испытания');
-  backBar.append(backBtn, titleSpan);
-  el.appendChild(backBar);
-
-  const list = activeModeView === 'story' ? CHAPTERS : (activeModeView === 'arena' ? ARENA_TEAMS : TRIALS);
-  list.forEach((ch, idx) => {
-    const locked = activeModeView === 'story' && idx > state.cleared;
-    const lastWave = ch.waves[ch.waves.length - 1];
-    const bossId = lastWave[lastWave.length - 1].id;
-    const bossHero = HERO_DB.find(x => x.id === bossId) || HERO_DB[0];
-
-    const card = document.createElement('div');
-    card.className = 'mode-banner' + (locked ? ' locked' : '') + (ch.boss ? ' boss' : '');
-
-    const prev = document.createElement('canvas');
-    prev.className = 'mode-preview'; prev.width = 58; prev.height = 68;
-    drawFullFighter(prev.getContext('2d'), bossHero, 29, 44, 0.78, true, 0, true);
-
-    const info = document.createElement('div');
-    info.className = 'ch-info';
-    info.innerHTML = '<h3>' + ch.title + '</h3><p>' + ch.desc + '</p><p style="color:#ffd700;margin-top:3px">+' + ch.coins + '🪙 +' + ch.arrows + '🏹</p>';
-
-    const btn = document.createElement('button');
-    btn.className = 'play-btn';
-    btn.textContent = locked ? '🔒' : 'В БОЙ';
-    btn.disabled = locked;
-    btn.onclick = () => startBattle(ch, activeModeView !== 'story');
-
-    card.append(prev, info, btn);
-    el.appendChild(card);
-  });
-}
 loadSave();
 updateTopBar();
 renderCampaign();

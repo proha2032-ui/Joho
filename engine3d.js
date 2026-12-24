@@ -1,5 +1,38 @@
-let scene3d = null, camera3d = null, renderer3d = null, arenaGroup3d = null, unitsGroup3d = null;
-let dirLight3d = null, ambientLight3d = null;
+let scene3d = null, camera3d = null, renderer3d = null, arenaGroup3d = null, unitsGroup3d = null, fxGroup3d = null;
+let dirLight3d = null, ambientLight3d = null, toonGradTex = null;
+
+function getToonGradient() {
+  if (toonGradTex) return toonGradTex;
+  const data = new Uint8Array([90, 90, 90, 255, 195, 195, 195, 255, 255, 255, 255, 255]);
+  toonGradTex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  toonGradTex.needsUpdate = true;
+  return toonGradTex;
+}
+
+function makeAnimeMesh(geo, colorHex, opts = {}) {
+  const mat = new THREE.MeshToonMaterial({
+    color: colorHex,
+    gradientMap: getToonGradient(),
+    transparent: !!opts.transparent,
+    opacity: opts.opacity !== undefined ? opts.opacity : 1
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = !opts.noShadow;
+  mesh.receiveShadow = true;
+
+  if (!opts.noOutline) {
+    const outMat = new THREE.MeshBasicMaterial({
+      color: opts.outlineColor || 0x070314,
+      side: THREE.BackSide,
+      transparent: !!opts.transparent,
+      opacity: opts.opacity !== undefined ? opts.opacity * 0.9 : 1
+    });
+    const outline = new THREE.Mesh(geo, outMat);
+    outline.scale.setScalar(opts.outlineScale || 1.055);
+    mesh.add(outline);
+  }
+  return mesh;
+}
 
 function init3DEngine() {
   const container = document.getElementById('battle-3d');
@@ -17,26 +50,26 @@ function init3DEngine() {
   renderer3d.setSize(w, h);
 
   scene3d = new THREE.Scene();
-  camera3d = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
-  camera3d.position.set(0, 5.4, 11.8);
-  camera3d.lookAt(0, 1.3, 0);
+  camera3d = new THREE.PerspectiveCamera(40, w / h, 0.1, 140);
+  camera3d.position.set(0, 5.2, 12.2);
+  camera3d.lookAt(0, 1.4, 0);
 
-  ambientLight3d = new THREE.AmbientLight(0xffffff, 0.65);
+  ambientLight3d = new THREE.AmbientLight(0xffffff, 0.72);
   scene3d.add(ambientLight3d);
 
-  dirLight3d = new THREE.DirectionalLight(0xffe082, 1.2);
-  dirLight3d.position.set(5, 12, 8);
+  dirLight3d = new THREE.DirectionalLight(0xffe082, 1.35);
+  dirLight3d.position.set(6, 14, 9);
   dirLight3d.castShadow = true;
   scene3d.add(dirLight3d);
 
-  const rimLight = new THREE.PointLight(0xe040fb, 1.4, 25);
-  rimLight.position.set(0, 6, -6);
+  const rimLight = new THREE.PointLight(0xe040fb, 1.6, 28);
+  rimLight.position.set(0, 6.5, -6);
   scene3d.add(rimLight);
 
   arenaGroup3d = new THREE.Group();
   unitsGroup3d = new THREE.Group();
-  scene3d.add(arenaGroup3d);
-  scene3d.add(unitsGroup3d);
+  fxGroup3d = new THREE.Group();
+  scene3d.add(arenaGroup3d, unitsGroup3d, fxGroup3d);
   return true;
 }
 
@@ -47,167 +80,366 @@ function build3DArena(theme) {
   const isCairo = theme === 'cairo';
   const isMorioh = theme === 'morioh';
 
-  const skyColor = isCairo ? 0x240410 : (isMorioh ? 0xffb300 : 0x0b1647);
-  const floorColor = isCairo ? 0x3b0d1d : (isMorioh ? 0x4e342e : 0x15286e);
+  const skyColor = isCairo ? 0x290412 : (isMorioh ? 0xffb300 : 0x0a1547);
+  const floorColor = isCairo ? 0x420e21 : (isMorioh ? 0x5d4037 : 0x162b75);
   const accentColor = isCairo ? 0xff5252 : (isMorioh ? 0xffee58 : 0x00e5ff);
 
   scene3d.background = new THREE.Color(skyColor);
-  scene3d.fog = new THREE.FogExp2(skyColor, 0.032);
+  scene3d.fog = new THREE.FogExp2(skyColor, 0.028);
   dirLight3d.color.setHex(isCairo ? 0xff8a65 : (isMorioh ? 0xfff59d : 0x80d8ff));
 
-  const floorGeo = new THREE.CylinderGeometry(11, 11, 0.6, 36);
-  const floorMat = new THREE.MeshStandardMaterial({ color: floorColor, roughness: 0.55, metalness: 0.2 });
-  const floor = new THREE.Mesh(floorGeo, floorMat);
-  floor.position.y = -0.3;
-  floor.receiveShadow = true;
+  // Многослойный 3D-подиум арены с золотой окантовкой
+  const floor = makeAnimeMesh(new THREE.CylinderGeometry(11.5, 12, 0.7, 40), floorColor, { noOutline: true });
+  floor.position.y = -0.35;
   arenaGroup3d.add(floor);
 
-  const ringGeo = new THREE.RingGeometry(4.2, 4.45, 48);
-  const ringMat = new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide });
-  const ring = new THREE.Mesh(ringGeo, ringMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.02;
-  arenaGroup3d.add(ring);
+  const trim = makeAnimeMesh(new THREE.TorusGeometry(11.5, 0.14, 10, 48), 0xffd700, { noOutline: true });
+  trim.rotation.x = Math.PI / 2;
+  arenaGroup3d.add(trim);
 
-  const moonGeo = new THREE.SphereGeometry(2.2, 24, 24);
-  const moonMat = new THREE.MeshBasicMaterial({ color: isCairo ? 0xff1744 : (isMorioh ? 0xffffff : 0xe0f7fa) });
-  const moon = new THREE.Mesh(moonGeo, moonMat);
-  moon.position.set(0, 5.2, -16);
+  // Двойной магический круг на полу
+  const ring1 = new THREE.Mesh(
+    new THREE.RingGeometry(4.1, 4.35, 48),
+    new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide })
+  );
+  ring1.rotation.x = -Math.PI / 2; ring1.position.y = 0.02;
+  const ring2 = new THREE.Mesh(
+    new THREE.RingGeometry(2.1, 2.25, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffd700, side: THREE.DoubleSide })
+  );
+  ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.02;
+  arenaGroup3d.add(ring1, ring2);
+
+  // Огромная 3D-луна или солнце на горизонте
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(2.6, 24, 24),
+    new THREE.MeshBasicMaterial({ color: isCairo ? 0xff1744 : (isMorioh ? 0xffffff : 0xe0f7fa) })
+  );
+  moon.position.set(0, 5.6, -18);
   arenaGroup3d.add(moon);
 
   if (isCairo) {
-    const pyrGeo = new THREE.ConeGeometry(3.5, 4.2, 4);
-    const pyrMat = new THREE.MeshToonMaterial({ color: 0x5c1328 });
-    const p1 = new THREE.Mesh(pyrGeo, pyrMat); p1.position.set(-5.5, 2.1, -11); p1.rotation.y = 0.4;
-    const p2 = new THREE.Mesh(pyrGeo, pyrMat); p2.position.set(6.2, 2.6, -12); p2.scale.set(1.3, 1.3, 1.3);
+    // Пирамиды и пылающие жаровни Каира
+    const p1 = makeAnimeMesh(new THREE.ConeGeometry(3.8, 4.6, 4), 0x69142c);
+    p1.position.set(-5.8, 2.3, -12); p1.rotation.y = 0.45;
+    const p2 = makeAnimeMesh(new THREE.ConeGeometry(4.6, 5.6, 4), 0x520d21);
+    p2.position.set(6.5, 2.8, -13); p2.rotation.y = 0.25;
     arenaGroup3d.add(p1, p2);
+    [-6.2, 6.2].forEach(bx => {
+      const brazier = makeAnimeMesh(new THREE.CylinderGeometry(0.55, 0.38, 2.4, 12), 0xffd700);
+      brazier.position.set(bx, 1.2, -4.5);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 10), new THREE.MeshBasicMaterial({ color: 0xff3d00 }));
+      flame.position.set(bx, 2.8, -4.5);
+      arenaGroup3d.add(brazier, flame);
+    });
   } else if (isMorioh) {
-    const bMat = new THREE.MeshToonMaterial({ color: 0x3e2723 });
-    [-7, -4.5, 4.5, 7].forEach((bx, idx) => {
-      const bh = 3 + (idx % 2) * 1.8;
-      const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, bh, 1.8), bMat);
-      b.position.set(bx, bh / 2, -9.5);
+    // Улица Морио и радиовышка
+    [-7.5, -4.8, 4.8, 7.5].forEach((bx, idx) => {
+      const bh = 3.2 + (idx % 2) * 2.1;
+      const b = makeAnimeMesh(new THREE.BoxGeometry(2.1, bh, 2.1), 0x4e342e);
+      b.position.set(bx, bh / 2, -10.5);
       arenaGroup3d.add(b);
     });
   } else {
-    const colGeo = new THREE.CylinderGeometry(0.35, 0.42, 4.2, 16);
-    const colMat = new THREE.MeshToonMaterial({ color: 0x3949ab });
-    [-5.8, 5.8].forEach(cx => {
-      const col = new THREE.Mesh(colGeo, colMat);
-      col.position.set(cx, 2.1, -5.5);
-      col.castShadow = true;
-      arenaGroup3d.add(col);
+    // Колонны Моста Святого Ангела в Риме
+    [-6.2, 6.2].forEach(cx => {
+      const col = makeAnimeMesh(new THREE.CylinderGeometry(0.42, 0.5, 4.8, 16), 0x3949ab);
+      col.position.set(cx, 2.4, -5.5);
+      const cap = makeAnimeMesh(new THREE.BoxGeometry(1.15, 0.35, 1.15), 0xffd700);
+      cap.position.set(cx, 4.9, -5.5);
+      arenaGroup3d.add(col, cap);
     });
   }
+
+  // Парящие 3D-блоки энергии «ゴ»
+  for (let m = 0; m < 6; m++) {
+    const glyph = makeAnimeMesh(new THREE.BoxGeometry(0.35, 0.35, 0.12), 0xe040fb, { noShadow: true });
+    glyph.position.set((m - 2.5) * 2.6, 3.8 + (m % 2), -6.5);
+    glyph.userData = { isGlyph: true, phase: m * 1.1 };
+    arenaGroup3d.add(glyph);
+  }
+}
+function build3DHumanCharacter(hero) {
+  const charRoot = new THREE.Group();
+  const mainHex = hero.color || '#651fff';
+  const standHex = hero.standColor || '#e040fb';
+  const skinHex = (hero.id === 'pucci' || hero.id === 'avdol') ? 0x6d4c41 : 0xffd8be;
+  const pantsHex = hero.id === 'dio' ? 0xfbc02d : (hero.id === 'giorno' ? 0xec407a : (hero.id === 'bruno' ? 0xeceff1 : (hero.id === 'kakyoin' ? 0x008e46 : 0x14112b)));
+
+  // 1. Ноги в фирменной стойке JoJo (бедро + голень + ботинок)
+  const buildLeg = (side) => {
+    const legGrp = new THREE.Group();
+    const thigh = makeAnimeMesh(new THREE.CylinderGeometry(0.15, 0.12, 0.48, 12), pantsHex);
+    thigh.position.y = 0.72;
+    const shin = makeAnimeMesh(new THREE.CylinderGeometry(0.12, 0.10, 0.48, 12), pantsHex);
+    shin.position.set(0, 0.28, side * 0.04);
+    const boot = makeAnimeMesh(new THREE.BoxGeometry(0.22, 0.14, 0.36), 0x111116);
+    boot.position.set(0, 0.07, 0.08 + side * 0.04);
+    legGrp.add(thigh, shin, boot);
+    legGrp.position.set(side * 0.22, 0, side * 0.06);
+    legGrp.rotation.y = side * -0.15;
+    return legGrp;
+  };
+  charRoot.add(buildLeg(-1), buildLeg(1));
+
+  // 2. Таз и золотой ремень с пряжкой
+  const pelvis = makeAnimeMesh(new THREE.CylinderGeometry(0.27, 0.24, 0.22, 14), pantsHex);
+  pelvis.position.y = 0.98;
+  const belt = makeAnimeMesh(new THREE.CylinderGeometry(0.285, 0.285, 0.09, 14), 0xffd700);
+  belt.position.y = 1.07;
+  const buckle = makeAnimeMesh(new THREE.BoxGeometry(0.14, 0.12, 0.08), 0xffab00);
+  buckle.position.set(0, 1.07, 0.28);
+  charRoot.add(pelvis, belt, buckle);
+
+  // 3. Атлетический V-образный торс
+  const torsoGrp = new THREE.Group();
+  torsoGrp.position.y = 1.12;
+  const chest = makeAnimeMesh(new THREE.CylinderGeometry(0.41, 0.26, 0.76, 16), mainHex);
+  chest.position.y = 0.38;
+  chest.scale.set(1.08, 1, 0.78);
+  torsoGrp.add(chest);
+
+  // Индивидуальные детали костюма на груди
+  if (hero.id === 'jotaro') {
+    const chain = makeAnimeMesh(new THREE.TorusGeometry(0.16, 0.025, 8, 16, Math.PI), 0xffd700);
+    chain.position.set(0.08, 0.62, 0.31); chain.rotation.z = Math.PI + 0.3;
+    torsoGrp.add(chain);
+  } else if (hero.id === 'dio') {
+    const heart = makeAnimeMesh(new THREE.SphereGeometry(0.09, 10, 10), 0x00e676);
+    heart.position.set(0, 0.56, 0.32);
+    torsoGrp.add(heart);
+  } else if (hero.id === 'giorno') {
+    const chestSkin = makeAnimeMesh(new THREE.SphereGeometry(0.14, 12, 12), skinHex);
+    chestSkin.position.set(0, 0.48, 0.26);
+    const brooch = makeAnimeMesh(new THREE.SphereGeometry(0.06, 8, 8), 0x1565c0);
+    brooch.position.set(-0.22, 0.62, 0.28);
+    torsoGrp.add(chestSkin, brooch);
+  } else if (hero.id === 'pucci') {
+    const crossV = makeAnimeMesh(new THREE.BoxGeometry(0.05, 0.34, 0.05), 0xffd700);
+    crossV.position.set(0, 0.46, 0.32);
+    const crossH = makeAnimeMesh(new THREE.BoxGeometry(0.22, 0.05, 0.05), 0xffd700);
+    crossH.position.set(0, 0.54, 0.32);
+    torsoGrp.add(crossV, crossH);
+  }
+
+  // 4. Руки с наплечниками, предплечьями и кулаками в боевой стойке
+  const buildArm = (side) => {
+    const armGrp = new THREE.Group();
+    armGrp.position.set(side * 0.46, 0.68, 0);
+    const shoulder = makeAnimeMesh(new THREE.SphereGeometry(0.15, 12, 12), mainHex);
+    const upper = makeAnimeMesh(new THREE.CylinderGeometry(0.11, 0.095, 0.36, 10), mainHex);
+    upper.position.y = -0.18;
+    const fore = makeAnimeMesh(new THREE.CylinderGeometry(0.095, 0.08, 0.34, 10), mainHex);
+    fore.position.set(0, -0.34, 0.16);
+    fore.rotation.x = -1.1;
+    const fist = makeAnimeMesh(new THREE.SphereGeometry(0.105, 10, 10), skinHex);
+    fist.position.set(0, -0.42, 0.32);
+    armGrp.add(shoulder, upper, fore, fist);
+    armGrp.rotation.z = side * 0.22;
+    armGrp.rotation.x = side === 1 ? -0.45 : -0.15;
+    return armGrp;
+  };
+  const leftArm = buildArm(-1);
+  const rightArm = buildArm(1);
+  torsoGrp.add(leftArm, rightArm);
+
+  // 5. Развевающийся плащ / полы пиджака
+  let capeMesh = null;
+  if (['jotaro', 'dio', 'giorno', 'bruno', 'gyro', 'valentine', 'pucci', 'avdol'].includes(hero.id)) {
+    capeMesh = makeAnimeMesh(new THREE.BoxGeometry(0.82, 1.32, 0.07), mainHex);
+    capeMesh.position.set(0, 0.08, -0.34);
+    capeMesh.rotation.x = 0.22;
+    torsoGrp.add(capeMesh);
+  }
+
+  // 6. Шея и точеная аниме-голова с глазами, бровями и носом
+  const neck = makeAnimeMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 12), skinHex);
+  neck.position.y = 0.82;
+
+  const headGrp = new THREE.Group();
+  headGrp.position.y = 1.08;
+
+  const cranium = makeAnimeMesh(new THREE.SphereGeometry(0.30, 20, 20), skinHex);
+  cranium.scale.set(0.92, 1.08, 0.96);
+  const jaw = makeAnimeMesh(new THREE.ConeGeometry(0.24, 0.26, 14), skinHex);
+  jaw.rotation.x = Math.PI; jaw.position.set(0, -0.16, 0.04);
+  headGrp.add(cranium, jaw);
+
+  // Аниме-глаза (белок + цветная радужка + блик + нахмуренные брови)
+  [-0.105, 0.105].forEach((ex, idx) => {
+    const dir = idx === 0 ? -1 : 1;
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    sclera.scale.set(1.2, 0.78, 0.5); sclera.position.set(ex, 0.02, 0.27);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), new THREE.MeshBasicMaterial({ color: standHex }));
+    iris.position.set(ex, 0.02, 0.295);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    glint.position.set(ex - 0.012, 0.032, 0.325);
+    const brow = makeAnimeMesh(new THREE.BoxGeometry(0.11, 0.025, 0.03), 0x090418, { noOutline: true });
+    brow.position.set(ex, 0.075, 0.285); brow.rotation.z = dir * -0.22;
+    headGrp.add(sclera, iris, glint, brow);
+  });
+
+  // Нос и волевой рот
+  const nose = makeAnimeMesh(new THREE.ConeGeometry(0.03, 0.09, 6), skinHex, { noOutline: true });
+  nose.rotation.x = 0.45; nose.position.set(0, -0.03, 0.30);
+  const mouth = makeAnimeMesh(new THREE.BoxGeometry(0.10, 0.018, 0.02), 0x8d493a, { noOutline: true });
+  mouth.position.set(0, -0.12, 0.275);
+  headGrp.add(nose, mouth);
+
+  torsoGrp.add(neck, headGrp);
+  charRoot.add(torsoGrp);
+  charRoot.userData = { torsoGrp, headGrp, leftArm, rightArm, capeMesh };
+  return charRoot;
+}
+function attach3DHairAndStand(charRoot, hero, isEnemy) {
+  const headGrp = charRoot.userData.headGrp;
+  const goldHex = 0xffd700;
+  let hairHex = 0x140b38;
+  if (['dio', 'giorno', 'kira', 'valentine'].includes(hero.id)) hairHex = 0xffd700;
+  else if (hero.id === 'kakyoin') hairHex = 0xd50000;
+  else if (['polnareff', 'fugo', 'pucci', 'weather'].includes(hero.id)) hairHex = 0xeceff1;
+  else if (hero.id === 'diavolo') hairHex = 0xe91e63;
+  else if (hero.id === 'mista') hairHex = 0x1565c0;
+  else if (hero.id === 'johnny') hairHex = 0x29b6f6;
+  else if (['joseph', 'gyro'].includes(hero.id)) hairHex = 0x5d4037;
+
+  if (headGrp) {
+    const cap = makeAnimeMesh(new THREE.SphereGeometry(0.325, 18, 18), hairHex);
+    cap.position.set(0, 0.08, -0.03);
+    headGrp.add(cap);
+
+    if (hero.id === 'jotaro') {
+      const visor = makeAnimeMesh(new THREE.BoxGeometry(0.44, 0.05, 0.28), 0x0b0521);
+      visor.position.set(0, 0.14, 0.28); visor.rotation.x = 0.18;
+      const b1 = makeAnimeMesh(new THREE.BoxGeometry(0.11, 0.10, 0.04), goldHex); b1.position.set(-0.07, 0.23, 0.30);
+      const b2 = makeAnimeMesh(new THREE.BoxGeometry(0.09, 0.09, 0.04), goldHex); b2.position.set(0.06, 0.22, 0.30);
+      headGrp.add(visor, b1, b2);
+    } else if (hero.id === 'giorno') {
+      [-0.13, 0, 0.13].forEach(rx => {
+        const roll = makeAnimeMesh(new THREE.TorusGeometry(0.068, 0.032, 8, 14), goldHex);
+        roll.position.set(rx, 0.23, 0.26);
+        headGrp.add(roll);
+      });
+    } else if (hero.id === 'josuke' || hero.id === 'okuyasu') {
+      const pomp = makeAnimeMesh(new THREE.BoxGeometry(0.40, 0.24, 0.64), hairHex);
+      pomp.position.set(0, 0.32, 0.12);
+      headGrp.add(pomp);
+    } else if (hero.id === 'polnareff') {
+      const tower = makeAnimeMesh(new THREE.CylinderGeometry(0.22, 0.27, 0.68, 14), hairHex);
+      tower.position.set(0, 0.52, -0.02);
+      headGrp.add(tower);
+    } else if (hero.id === 'dio') {
+      for (let s = -2; s <= 2; s++) {
+        const spike = makeAnimeMesh(new THREE.ConeGeometry(0.11, 0.34, 6), goldHex);
+        spike.position.set(s * 0.13, 0.34, -0.02);
+        spike.rotation.z = s * -0.35;
+        headGrp.add(spike);
+      }
+      const gem = makeAnimeMesh(new THREE.SphereGeometry(0.045, 8, 8), 0x00e676);
+      gem.position.set(0, 0.15, 0.30);
+      headGrp.add(gem);
+    } else if (hero.id === 'kakyoin') {
+      const bang = makeAnimeMesh(new THREE.ConeGeometry(0.10, 0.42, 8), hairHex);
+      bang.position.set(0.18, 0.04, 0.24); bang.rotation.x = 0.3; bang.rotation.z = -0.25;
+      headGrp.add(bang);
+    } else if (hero.id === 'joseph' || hero.id === 'gyro') {
+      const brim = makeAnimeMesh(new THREE.CylinderGeometry(0.58, 0.58, 0.045, 20), hairHex);
+      brim.position.set(0, 0.22, 0.02);
+      const crown = makeAnimeMesh(new THREE.CylinderGeometry(0.31, 0.33, 0.22, 16), hairHex);
+      crown.position.set(0, 0.33, 0.02);
+      headGrp.add(brim, crown);
+    } else if (hero.id === 'weather') {
+      const cloud = makeAnimeMesh(new THREE.SphereGeometry(0.45, 16, 16), 0xffffff);
+      cloud.position.set(0, 0.26, -0.02);
+      headGrp.add(cloud);
+    }
+  }
+
+  // Объёмный мускулистый 3D-Стенд с наплечниками, шлемом и шквалом ударных кулаков!
+  const standRoot = new THREE.Group();
+  const stHex = hero.standColor || '#e040fb';
+  const stTorso = makeAnimeMesh(new THREE.CylinderGeometry(0.48, 0.27, 1.05, 16), stHex, { transparent: true, opacity: 0.88 });
+  stTorso.position.y = 1.65; stTorso.scale.set(1.12, 1, 0.78);
+
+  const stPelvis = makeAnimeMesh(new THREE.CylinderGeometry(0.26, 0.14, 0.55, 12), stHex, { transparent: true, opacity: 0.72 });
+  stPelvis.position.y = 0.88;
+
+  const stHead = makeAnimeMesh(new THREE.SphereGeometry(0.30, 18, 18), stHex, { transparent: true, opacity: 0.92 });
+  stHead.position.y = 2.42;
+
+  // Светящиеся глаза стенда
+  [-0.10, 0.10].forEach(sx => {
+    const se = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    se.position.set(sx, 2.44, 0.27);
+    standRoot.add(se);
+  });
+
+  // Массивные наплечники стенда
+  [-0.56, 0.56].forEach(px => {
+    const pad = makeAnimeMesh(new THREE.SphereGeometry(0.24, 12, 12), goldHex, { transparent: true, opacity: 0.92 });
+    pad.position.set(px, 2.02, 0);
+    standRoot.add(pad);
+  });
+
+  // Уникальные детали шлемов стендов
+  if (hero.id === 'kira') {
+    [-0.14, 0.14].forEach(ex => {
+      const catEar = makeAnimeMesh(new THREE.ConeGeometry(0.09, 0.26, 6), stHex);
+      catEar.position.set(ex, 2.75, 0);
+      standRoot.add(catEar);
+    });
+  } else if (hero.id === 'valentine') {
+    [-0.12, 0.12].forEach(ex => {
+      const bunnyEar = makeAnimeMesh(new THREE.CylinderGeometry(0.06, 0.07, 0.52, 10), 0x80d8ff);
+      bunnyEar.position.set(ex, 2.86, 0);
+      standRoot.add(bunnyEar);
+    });
+  } else if (hero.id === 'polnareff') {
+    const rapier = makeAnimeMesh(new THREE.CylinderGeometry(0.02, 0.04, 1.35, 8), 0xffffff);
+    rapier.rotation.x = Math.PI / 2; rapier.position.set(0.55, 1.55, 0.85);
+    standRoot.add(rapier);
+  }
+
+  // Шквал летящих 3D-кулаков стенда (активируется в атаке!)
+  const barrageGroup = new THREE.Group();
+  for (let b = 0; b < 6; b++) {
+    const fist = makeAnimeMesh(new THREE.SphereGeometry(0.16, 10, 10), b % 2 === 0 ? stHex : goldHex, { transparent: true, opacity: 0.9 });
+    fist.position.set(((b % 3) - 1) * 0.36, 1.5 + Math.floor(b / 3) * 0.42, 0.6 + (b % 2) * 0.35);
+    fist.userData = { baseZ: fist.position.z, phase: b * 1.3 };
+    barrageGroup.add(fist);
+  }
+  barrageGroup.visible = false;
+  standRoot.add(barrageGroup);
+
+  standRoot.add(stTorso, stPelvis, stHead);
+  standRoot.position.set(0, 0.35, -0.85);
+  charRoot.add(standRoot);
+  charRoot.userData.standRoot = standRoot;
+  charRoot.userData.barrageGroup = barrageGroup;
 }
 function create3DFighterMesh(hero, isEnemy) {
   const root = new THREE.Group();
-  const mainCol = new THREE.Color(hero.color || '#651fff');
-  const standCol = new THREE.Color(hero.standColor || '#e040fb');
-  const skinHex = (hero.id === 'pucci' || hero.id === 'avdol') ? 0x6d4c41 : 0xffd5bd;
-
-  const bodyMat = new THREE.MeshToonMaterial({ color: mainCol });
-  const skinMat = new THREE.MeshToonMaterial({ color: skinHex });
-  const darkMat = new THREE.MeshToonMaterial({ color: 0x14112b });
-  const goldMat = new THREE.MeshToonMaterial({ color: 0xffd700 });
 
   if (hero.id === 'iggy') {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.9), darkMat);
-    body.position.y = 0.45; body.castShadow = true;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 16), darkMat);
-    head.position.set(0, 0.85, 0.35); head.castShadow = true;
-    const earGeo = new THREE.ConeGeometry(0.12, 0.32, 6);
-    const e1 = new THREE.Mesh(earGeo, darkMat); e1.position.set(-0.2, 1.22, 0.32);
-    const e2 = new THREE.Mesh(earGeo, darkMat); e2.position.set(0.2, 1.22, 0.32);
-    root.add(body, head, e1, e2);
+    const body = makeAnimeMesh(new THREE.BoxGeometry(0.68, 0.48, 0.88), 0x1b1b1b);
+    body.position.y = 0.44;
+    const belly = makeAnimeMesh(new THREE.BoxGeometry(0.52, 0.36, 0.55), 0xffffff, { noOutline: true });
+    belly.position.set(0, 0.40, 0.14);
+    const head = makeAnimeMesh(new THREE.SphereGeometry(0.36, 16, 16), 0x1b1b1b);
+    head.position.set(0, 0.86, 0.36);
+    const e1 = makeAnimeMesh(new THREE.ConeGeometry(0.11, 0.34, 6), 0x1b1b1b); e1.position.set(-0.20, 1.24, 0.32);
+    const e2 = makeAnimeMesh(new THREE.ConeGeometry(0.11, 0.34, 6), 0x1b1b1b); e2.position.set(0.20, 1.24, 0.32);
+    root.add(body, belly, head, e1, e2);
+    attach3DHairAndStand(root, hero, isEnemy);
   } else {
-    const legGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.9, 12);
-    const legL = new THREE.Mesh(legGeo, darkMat); legL.position.set(-0.22, 0.45, 0); legL.castShadow = true;
-    const legR = new THREE.Mesh(legGeo, darkMat); legR.position.set(0.22, 0.45, 0.08); legR.castShadow = true;
-
-    const torsoGeo = new THREE.CylinderGeometry(0.38, 0.25, 0.92, 14);
-    const torso = new THREE.Mesh(torsoGeo, bodyMat);
-    torso.position.y = 1.32; torso.castShadow = true;
-
-    const armGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.72, 10);
-    const armL = new THREE.Mesh(armGeo, bodyMat); armL.position.set(-0.46, 1.35, 0); armL.rotation.z = 0.25;
-    const armR = new THREE.Mesh(armGeo, bodyMat); armR.position.set(0.46, 1.35, 0.2); armR.rotation.x = -0.6; armR.rotation.z = -0.25;
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 20), skinMat);
-    head.position.set(0, 2.08, 0.04); head.castShadow = true;
-
-    const eyeMat = new THREE.MeshBasicMaterial({ color: standCol });
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat); eyeL.position.set(-0.12, 2.1, 0.34);
-    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat); eyeR.position.set(0.12, 2.1, 0.34);
-
-    let hairColor = 0x140b38;
-    if (['dio', 'giorno', 'kira', 'valentine'].includes(hero.id)) hairColor = 0xffd700;
-    else if (hero.id === 'kakyoin') hairColor = 0xd50000;
-    else if (['polnareff', 'fugo', 'pucci', 'weather'].includes(hero.id)) hairColor = 0xeceff1;
-    else if (hero.id === 'diavolo') hairColor = 0xe91e63;
-    else if (hero.id === 'mista') hairColor = 0x1565c0;
-    else if (hero.id === 'johnny') hairColor = 0x29b6f6;
-    else if (['joseph', 'gyro'].includes(hero.id)) hairColor = 0x5d4037;
-
-    const hairMat = new THREE.MeshToonMaterial({ color: hairColor });
-    const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.37, 16, 16), hairMat);
-    hairMesh.position.set(0, 2.16, -0.02);
-
-    if (hero.id === 'polnareff') {
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.65, 14), hairMat);
-      tower.position.set(0, 2.6, 0);
-      root.add(tower);
-    } else if (hero.id === 'josuke' || hero.id === 'okuyasu') {
-      const pomp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.68), hairMat);
-      pomp.position.set(0, 2.42, 0.14);
-      root.add(pomp);
-    } else if (hero.id === 'jotaro') {
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.32), hairMat);
-      visor.position.set(0, 2.24, 0.34);
-      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.05), goldMat);
-      badge.position.set(0, 2.34, 0.36);
-      root.add(visor, badge);
-    } else if (hero.id === 'giorno') {
-      [-0.14, 0, 0.14].forEach(rx => {
-        const roll = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.035, 8, 14), goldMat);
-        roll.position.set(rx, 2.34, 0.32);
-        root.add(roll);
-      });
-    } else if (hero.id === 'joseph' || hero.id === 'gyro') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.05, 20), hairMat);
-      brim.position.set(0, 2.32, 0.02);
-      root.add(brim);
-    }
-
-    if (['jotaro', 'dio', 'giorno', 'bruno', 'gyro', 'valentine', 'pucci', 'avdol'].includes(hero.id)) {
-      const cape = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.35, 0.08), bodyMat);
-      cape.position.set(0, 1.15, -0.34);
-      cape.rotation.x = 0.18;
-      root.add(cape);
-    }
-
-    root.add(legL, legR, torso, armL, armR, head, eyeL, eyeR, hairMesh);
+    const human = build3DHumanCharacter(hero);
+    root.add(human);
+    root.userData = Object.assign(root.userData, human.userData);
+    attach3DHairAndStand(root, hero, isEnemy);
   }
 
-  const standGroup = new THREE.Group();
-  const stMat = new THREE.MeshToonMaterial({ color: standCol, transparent: true, opacity: 0.85 });
-  const stTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.28, 1.05, 14), stMat);
-  stTorso.position.y = 1.65;
-  const stHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), stMat);
-  stHead.position.y = 2.42;
-  const stEyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const sEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), stEyeMat); sEyeL.position.set(-0.11, 2.44, 0.29);
-  const sEyeR = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), stEyeMat); sEyeR.position.set(0.11, 2.44, 0.29);
-  const shGeo = new THREE.SphereGeometry(0.22, 12, 12);
-  const shL = new THREE.Mesh(shGeo, goldMat); shL.position.set(-0.54, 2.02, 0);
-  const shR = new THREE.Mesh(shGeo, goldMat); shR.position.set(0.54, 2.02, 0);
-
-  standGroup.add(stTorso, stHead, sEyeL, sEyeR, shL, shR);
-  standGroup.position.set(0, 0.35, -0.85);
-  root.add(standGroup);
-
   const selRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.55, 0.68, 24),
+    new THREE.RingGeometry(0.62, 0.78, 28),
     new THREE.MeshBasicMaterial({ color: isEnemy ? 0xff1744 : 0xffd700, side: THREE.DoubleSide, visible: false })
   );
   selRing.rotation.x = -Math.PI / 2;
@@ -215,9 +447,11 @@ function create3DFighterMesh(hero, isEnemy) {
   root.add(selRing);
 
   root.rotation.y = isEnemy ? -Math.PI * 0.42 : Math.PI * 0.42;
-  root.userData = { standGroup, selRing, isEnemy };
+  root.userData.selRing = selRing;
+  root.userData.isEnemy = isEnemy;
   return root;
 }
+
 function sync3DBattleUnits(battle) {
   if (!unitsGroup3d || !battle) return;
   while (unitsGroup3d.children.length) unitsGroup3d.remove(unitsGroup3d.children[0]);
@@ -225,8 +459,8 @@ function sync3DBattleUnits(battle) {
   const placeTeam = (list, isEnemy) => {
     list.forEach((u, i) => {
       const mesh = create3DFighterMesh(u.h, isEnemy);
-      const zPos = (i - (list.length - 1) / 2) * 2.15;
-      const xPos = isEnemy ? 3.1 : -3.1;
+      const zPos = (i - (list.length - 1) / 2) * 2.25;
+      const xPos = isEnemy ? 3.2 : -3.2;
       mesh.position.set(xPos, 0, zPos);
       u.mesh3d = mesh;
       u.baseX3d = xPos;
@@ -247,36 +481,77 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
     camera3d.updateProjectionMatrix();
   }
 
-  camera3d.position.x = Math.sin(tick * 0.012) * 0.45;
-  camera3d.lookAt(0, 1.35, 0);
+  // Анимация парящих 3D-иероглифов на арене
+  if (arenaGroup3d) {
+    arenaGroup3d.children.forEach(c => {
+      if (c.userData && c.userData.isGlyph) {
+        c.position.y = 4.0 + Math.sin(tick * 0.05 + c.userData.phase) * 0.45;
+        c.rotation.y = tick * 0.03 + c.userData.phase;
+      }
+    });
+  }
+
+  // Кинематографичный наезд камеры при атаке!
+  let targetCamX = Math.sin(tick * 0.012) * 0.45;
+  let targetCamZ = 12.2;
+  let targetLookX = 0;
+  if (battle.busy && battle.active && battle.active.mesh3d) {
+    targetCamX = battle.active.mesh3d.position.x * 0.35;
+    targetCamZ = 10.6;
+    targetLookX = battle.active.mesh3d.position.x * 0.25;
+  }
+  camera3d.position.x += (targetCamX - camera3d.position.x) * 0.1;
+  camera3d.position.z += (targetCamZ - camera3d.position.z) * 0.1;
+  camera3d.lookAt(targetLookX, 1.4, 0);
 
   const updateGroup3d = (list, isEnemy) => {
     const alive = list.filter(x => x.hp > 0);
-    list.forEach(u => {
+    list.forEach((u, idx) => {
       if (!u.mesh3d) return;
       if (u.hp <= 0) { u.mesh3d.visible = false; return; }
       u.mesh3d.visible = true;
 
-      const lunge = (u.ox || 0) * 0.045;
+      const lunge = (u.ox || 0) * 0.048;
       u.mesh3d.position.x = u.baseX3d + lunge;
-      u.mesh3d.position.y = Math.abs(Math.sin(tick * 0.08)) * 0.06;
 
-      const st = u.mesh3d.userData.standGroup;
-      if (st) {
-        const activeStand = u.standFx > 0 || battle.active === u;
-        st.position.z = activeStand ? 0.95 : -0.85;
-        st.position.y = 0.4 + Math.sin(tick * 0.15) * 0.14;
-        st.scale.setScalar(activeStand ? 1.22 : 0.95);
+      // Живая скелетная анимация дыхания, плаща и рук
+      const ud = u.mesh3d.userData;
+      if (ud.torsoGrp) {
+        ud.torsoGrp.position.y = 1.12 + Math.sin(tick * 0.09 + idx) * 0.035;
+        ud.torsoGrp.rotation.z = Math.sin(tick * 0.05 + idx) * 0.04;
+      }
+      if (ud.capeMesh) {
+        ud.capeMesh.rotation.x = 0.24 + Math.sin(tick * 0.14 + idx) * 0.09;
       }
 
-      const ring = u.mesh3d.userData.selRing;
+      // 3D-Стенд и шквал кулаков
+      const st = ud.standRoot;
+      const bar = ud.barrageGroup;
+      if (st) {
+        const activeStand = u.standFx > 0 || battle.active === u;
+        st.position.z = activeStand ? 1.05 : -0.88;
+        st.position.y = 0.38 + Math.sin(tick * 0.15 + idx) * 0.14;
+        st.scale.setScalar(activeStand ? 1.25 : 0.94);
+        if (bar) {
+          bar.visible = u.standFx > 0;
+          if (bar.visible) {
+            bar.children.forEach(f => {
+              f.position.z = f.userData.baseZ + ((tick * 0.35 + f.userData.phase) % 1.1);
+            });
+          }
+        }
+      }
+
+      // 3D-кольцо цели
+      const ring = ud.selRing;
       if (ring) {
-        const isTarget = isEnemy && alive[Math.min(battle.targetIdx, alive.length - 1)] === u;
+        const isTarget = isEnemy && alive.at(Math.min(battle.targetIdx, alive.length - 1)) === u;
         ring.visible = isTarget || battle.active === u;
         ring.material.color.setHex(battle.active === u ? 0xffd700 : 0xff1744);
       }
 
-      const headVec = new THREE.Vector3(u.mesh3d.position.x, 2.75, u.mesh3d.position.z);
+      // Проекция 3D-координат головы в 2D-экран для полоски HP
+      const headVec = new THREE.Vector3(u.mesh3d.position.x, 2.85, u.mesh3d.position.z);
       headVec.project(camera3d);
       u.drawX = (headVec.x * 0.5 + 0.5) * canvasW;
       u.drawY = (-headVec.y * 0.5 + 0.5) * canvasH + 45;

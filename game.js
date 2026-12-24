@@ -1,28 +1,28 @@
 const SAVE_KEY = 'jojo_legends_10_save';
 let state = {
   coins: 450, arrows: 15, xp: 0, cleared: 0, towerFloor: 1,
-  squad: ['kakyoin', 'polnareff', 'joseph', 'avdol'],
+  squad: Array.of('kakyoin', 'polnareff', 'joseph', 'avdol'),
   heroes: {}, customImgs: {},
   quests: { wins: 0, packs: 0, upgs: 0, claimed: {} },
   freeChestTime: 0
 };
 let activeDetailId = null, autoBattle = false, battleSpeed = 1, battle = null, animId = null, tick = 0, pedestalAnim = null, activeModeView = 'hub';
-let storyQueue = Array(0), storyCallback = null;
+let storyQueue = new Array(), storyCallback = null;
 
 function defaultSave() {
   const heroes = {};
-  HERO_DB.forEach(h => {
+  (window.HERO_DB || new Array()).forEach(h => {
     const rar = RARITY[h.rarity] || RARITY.COMMON;
-    const starter = ['kakyoin', 'polnareff', 'joseph', 'avdol'].includes(h.id);
+    const starter = Array.of('kakyoin', 'polnareff', 'joseph', 'avdol').includes(h.id);
     heroes[h.id] = {
       unlocked: starter,
       shards: starter ? 0 : (h.id === 'okuyasu' ? 6 : 2),
-      lvl: 1, stars: rar.startStar, skillLvls: Array(4).fill(1)
+      lvl: 1, stars: rar.startStar, skillLvls: Array.of(1, 1, 1, 1)
     };
   });
   return {
     coins: 450, arrows: 15, xp: 0, cleared: 0, towerFloor: 1,
-    squad: ['kakyoin', 'polnareff', 'joseph', 'avdol'],
+    squad: Array.of('kakyoin', 'polnareff', 'joseph', 'avdol'),
     heroes, customImgs: {},
     quests: { wins: 0, packs: 0, upgs: 0, claimed: {} },
     freeChestTime: 0
@@ -37,7 +37,7 @@ function loadSave() {
     if (!state.quests) state.quests = { wins: 0, packs: 0, upgs: 0, claimed: {} };
     HERO_DB.forEach(h => {
       if (!state.heroes[h.id]) state.heroes[h.id] = defaultSave().heroes[h.id];
-      if (!Array.isArray(state.heroes[h.id].skillLvls)) state.heroes[h.id].skillLvls = Array(4).fill(1);
+      if (!Array.isArray(state.heroes[h.id].skillLvls)) state.heroes[h.id].skillLvls = Array.of(1, 1, 1, 1);
     });
   } catch (e) { state = defaultSave(); }
 }
@@ -46,22 +46,27 @@ function saveGame() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
+function safeDrawFighter(ctx, hero, x, y, scale, flip, t, stand) {
+  try {
+    if (typeof drawFullFighter === 'function') drawFullFighter(ctx, hero, x, y, scale, flip, t, stand);
+  } catch (e) {}
+}
 function getSquadSynergy() {
-  const sq = state.squad || [];
+  const sq = state.squad || new Array();
   const countIn = ids => sq.filter(id => ids.includes(id)).length;
-  if (countIn(['jotaro', 'kakyoin', 'polnareff', 'joseph', 'avdol', 'iggy']) >= 3) {
+  if (countIn(Array.of('jotaro', 'kakyoin', 'polnareff', 'joseph', 'avdol', 'iggy')) >= 3) {
     return { name: 'Крестоносцы Звёздной Пыли', desc: '+15% HP и Атаки отряду', hpMult: 1.15, atkMult: 1.15, spdAdd: 4 };
   }
-  if (countIn(['giorno', 'bruno', 'mista', 'fugo', 'polnareff']) >= 3) {
+  if (countIn(Array.of('giorno', 'bruno', 'mista', 'fugo', 'polnareff')) >= 3) {
     return { name: 'Банда Пассионе', desc: '+18% Атаки и +8 Скорости', hpMult: 1.08, atkMult: 1.18, spdAdd: 8 };
   }
-  if (countIn(['josuke', 'okuyasu', 'jotaro', 'joseph']) >= 3) {
+  if (countIn(Array.of('josuke', 'okuyasu', 'jotaro', 'joseph')) >= 3) {
     return { name: 'Защитники Морио', desc: '+18% HP и +12% Атаки', hpMult: 1.18, atkMult: 1.12, spdAdd: 4 };
   }
-  if (countIn(['dio', 'kira', 'diavolo', 'pucci', 'valentine', 'tooru']) >= 3) {
+  if (countIn(Array.of('dio', 'kira', 'diavolo', 'pucci', 'valentine', 'tooru')) >= 3) {
     return { name: 'Злодеи Вселенной', desc: '+22% Атаки всем врагам мира', hpMult: 1.1, atkMult: 1.22, spdAdd: 5 };
   }
-  if (countIn(['gyro', 'johnny', 'valentine']) >= 2) {
+  if (countIn(Array.of('gyro', 'johnny', 'valentine')) >= 2) {
     return { name: 'Золотое Вращение SBR', desc: '+15% Атаки и +10 Скорости', hpMult: 1.1, atkMult: 1.15, spdAdd: 10 };
   }
   return null;
@@ -83,19 +88,19 @@ function nextStoryLine() {
   }
   playSfx('click');
   const line = storyQueue.shift();
-  const hObj = HERO_DB.find(x => x.id === line.hero) || HERO_DB[0];
+  const hObj = HERO_DB.find(x => x.id === line.hero) || HERO_DB.at(0);
   document.getElementById('story-speaker').textContent = line.name;
   document.getElementById('story-text').textContent = line.text;
   const pCvs = document.getElementById('story-portrait');
   const pCtx = pCvs.getContext('2d');
   pCtx.clearRect(0, 0, pCvs.width, pCvs.height);
-  drawFullFighter(pCtx, hObj, 38, 60, 0.98, false, 0, true);
+  safeDrawFighter(pCtx, hObj, 38, 60, 0.98, false, 0, true);
 }
 
 function getHeroStats(h, hs) {
   const starMult = 1 + (hs.stars - 1) * 0.26;
   const lvlMult = 1 + (hs.lvl - 1) * 0.13;
-  const skBonus = 1 + ((hs.skillLvls[0] || 1) - 1) * 0.06;
+  const skBonus = 1 + ((hs.skillLvls.at(0) || 1) - 1) * 0.06;
   return {
     hp: Math.round(h.baseHp * starMult * lvlMult),
     atk: Math.round(h.baseAtk * starMult * lvlMult * skBonus),
@@ -108,76 +113,199 @@ function updateTopBar() {
   document.getElementById('res-arrows').textContent = state.arrows;
   document.getElementById('res-xp').textContent = state.xp;
 }
-function sync3DBattleUnits(battle) {
-  if (!unitsGroup3d || !battle) return;
-  while (unitsGroup3d.children.length) unitsGroup3d.remove(unitsGroup3d.children[0]);
 
-  const placeTeam = (list, isEnemy) => {
-    list.forEach((u, i) => {
-      const mesh = create3DFighterMesh(u.h, isEnemy);
-      const zPos = (i - (list.length - 1) / 2) * 2.15;
-      const xPos = isEnemy ? 3.1 : -3.1;
-      mesh.position.set(xPos, 0, zPos);
-      u.mesh3d = mesh;
-      u.baseX3d = xPos;
-      u.baseZ3d = zPos;
-      unitsGroup3d.add(mesh);
-    });
-  };
-  placeTeam(battle.allies, false);
-  placeTeam(battle.enemies, true);
+function switchTab(tab, btn) {
+  playSfx('click');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  if (tab === 'campaign') { activeModeView = 'hub'; renderCampaign(); }
+  if (tab === 'heroes') renderHeroes();
+  if (tab === 'quests') renderQuests();
+  if (tab === 'gacha') renderGacha();
+}
+function openModeSub(view) {
+  playSfx('click');
+  activeModeView = view;
+  renderCampaign();
 }
 
-function render3DFrame(battle, tick, canvasW, canvasH) {
-  if (!renderer3d || !scene3d || !camera3d || !battle) return;
-  const container = document.getElementById('battle-3d');
-  if (container && (renderer3d.domElement.width !== canvasW || renderer3d.domElement.height !== canvasH)) {
-    renderer3d.setSize(canvasW, canvasH);
-    camera3d.aspect = canvasW / canvasH;
-    camera3d.updateProjectionMatrix();
+function instantRaid(ch) {
+  const cost = 60;
+  if (state.coins < cost) return showModal('Нужно 60🪙', 'Для мгновенного рейда требуется 60 монет на припасы.');
+  state.coins += (ch.coins - cost);
+  state.arrows += ch.arrows;
+  state.xp += ch.xp;
+  state.quests.wins = (state.quests.wins || 0) + 1;
+  playSfx('gacha');
+  saveGame(); updateTopBar();
+  showModal('⚡ РЕЙД ЗАВЕРШЁН!', 'Чистая прибыль: +' + (ch.coins - cost) + ' 🪙  +' + ch.arrows + ' 🏹  +' + ch.xp + ' ✨');
+}
+
+function startTowerFloor() {
+  const floor = (state.towerFloor || 1);
+  const count = Math.min(4, 2 + Math.floor(floor / 3));
+  const enemies = new Array();
+  for (let i = 0; i < count; i++) {
+    const h = HERO_DB.at((floor * 3 + i * 5) % HERO_DB.length);
+    enemies.push({ id: h.id, lvl: 1 + Math.floor(floor * 0.8), stars: Math.min(5, 1 + Math.floor(floor / 3)) });
+  }
+  const stage = {
+    id: 900 + floor, isTower: true, floor: floor, arenaTheme: 'rome',
+    title: 'Башня Реквиема: Этаж ' + floor,
+    xp: 80 + floor * 25, coins: 120 + floor * 40, arrows: 3 + Math.floor(floor * 1.1),
+    waves: Array.of(enemies)
+  };
+  startBattle(stage, true);
+}
+
+function renderCampaign() {
+  const el = document.getElementById('campaign-list');
+  el.innerHTML = '';
+  const floor = state.towerFloor || 1;
+
+  if (activeModeView === 'hub') {
+    const t = document.createElement('div');
+    t.className = 'sec-title';
+    t.innerHTML = '<span>Выбор режима</span><span>Этаж башни: ' + floor + '</span>';
+    el.appendChild(t);
+
+    const modes = Array.of(
+      { hero: 'jotaro', title: '🗺️ СЮЖЕТНАЯ САГА JOJO', desc: 'Диалоги из манги и 7 глав от Каира до Steel Ball Run • ' + state.cleared + '/' + CHAPTERS.length, badge: 'СЮЖЕТ', color: '#ffd700', fn: () => openModeSub('story') },
+      { hero: 'giorno', title: '🗼 БАШНЯ РЕКВИЕМА', desc: 'Бесконечные этажи с растущей наградой • Этаж ' + floor, badge: 'ЭТАЖ ' + floor, color: '#e040fb', boss: true, fn: () => startTowerFloor() },
+      { hero: 'dio', title: '🏟️ АРЕНА КОЛИЗЕЯ (4 НА 4)', desc: 'Битвы против легендарных составов вселенной JoJo', badge: 'ТУРНИР', color: '#ff5252', fn: () => openModeSub('arena') },
+      { hero: 'joseph', title: '⚡ ИСПЫТАНИЯ ХАМОНА', desc: 'Добыча монет и Стрел для Гачи', badge: 'ФАРМ', color: '#00e676', fn: () => openModeSub('trials') }
+    );
+
+    modes.forEach(m => {
+      const hObj = HERO_DB.find(x => x.id === m.hero) || HERO_DB.at(0);
+      const card = document.createElement('div');
+      card.className = 'mode-banner' + (m.boss ? ' boss' : '');
+      card.style.borderColor = m.color;
+      card.onclick = m.fn;
+
+      const prev = document.createElement('canvas');
+      prev.className = 'mode-preview'; prev.width = 58; prev.height = 68;
+      safeDrawFighter(prev.getContext('2d'), hObj, 29, 44, 0.78, true, 0, true);
+
+      const info = document.createElement('div');
+      info.className = 'ch-info';
+      info.innerHTML = '<h3 style="color:' + m.color + '">' + m.title + '</h3><p>' + m.desc + '</p>';
+
+      const btn = document.createElement('button');
+      btn.className = 'play-btn';
+      btn.textContent = m.badge;
+
+      card.append(prev, info, btn);
+      el.appendChild(card);
+    });
+    return;
   }
 
-  camera3d.position.x = Math.sin(tick * 0.012) * 0.45;
-  camera3d.lookAt(0, 1.35, 0);
+  const backBar = document.createElement('div');
+  backBar.className = 'sec-title';
+  const backBtn = document.createElement('button');
+  backBtn.className = 'hud-ctrl on';
+  backBtn.textContent = '◀ Все режимы';
+  backBtn.onclick = () => openModeSub('hub');
+  const titleSpan = document.createElement('span');
+  titleSpan.textContent = activeModeView === 'story' ? 'Сюжетная сага' : (activeModeView === 'arena' ? 'Арена Колизея' : 'Испытания');
+  backBar.append(backBtn, titleSpan);
+  el.appendChild(backBar);
 
-  const updateGroup3d = (list, isEnemy) => {
-    const alive = list.filter(x => x.hp > 0);
-    list.forEach(u => {
-      if (!u.mesh3d) return;
-      if (u.hp <= 0) { u.mesh3d.visible = false; return; }
-      u.mesh3d.visible = true;
+  const list = activeModeView === 'story' ? CHAPTERS : (activeModeView === 'arena' ? ARENA_TEAMS : TRIALS);
+  list.forEach((ch, idx) => {
+    const locked = activeModeView === 'story' && idx > state.cleared;
+    const canRaid = (activeModeView === 'story' && idx < state.cleared) || activeModeView === 'trials';
+    const lastWave = ch.waves.at(-1);
+    const bossId = lastWave.at(-1).id;
+    const bossHero = HERO_DB.find(x => x.id === bossId) || HERO_DB.at(0);
 
-      const lunge = (u.ox || 0) * 0.045;
-      u.mesh3d.position.x = u.baseX3d + lunge;
-      u.mesh3d.position.y = Math.abs(Math.sin(tick * 0.08)) * 0.06;
+    const card = document.createElement('div');
+    card.className = 'mode-banner' + (locked ? ' locked' : '') + (ch.boss ? ' boss' : '');
 
-      const st = u.mesh3d.userData.standGroup;
-      if (st) {
-        const activeStand = u.standFx > 0 || battle.active === u;
-        st.position.z = activeStand ? 0.95 : -0.85;
-        st.position.y = 0.4 + Math.sin(tick * 0.15) * 0.14;
-        st.scale.setScalar(activeStand ? 1.22 : 0.95);
-      }
+    const prev = document.createElement('canvas');
+    prev.className = 'mode-preview'; prev.width = 58; prev.height = 68;
+    safeDrawFighter(prev.getContext('2d'), bossHero, 29, 44, 0.78, true, 0, true);
 
-      const ring = u.mesh3d.userData.selRing;
-      if (ring) {
-        const isTarget = isEnemy && alive[Math.min(battle.targetIdx, alive.length - 1)] === u;
-        ring.visible = isTarget || battle.active === u;
-        ring.material.color.setHex(battle.active === u ? 0xffd700 : 0xff1744);
-      }
+    const info = document.createElement('div');
+    info.className = 'ch-info';
+    info.innerHTML = '<h3>' + ch.title + '</h3><p>' + ch.desc + '</p><p style="color:#ffd700;margin-top:3px">+' + ch.coins + '🪙 +' + ch.arrows + '🏹</p>';
 
-      const headVec = new THREE.Vector3(u.mesh3d.position.x, 2.75, u.mesh3d.position.z);
-      headVec.project(camera3d);
-      u.drawX = (headVec.x * 0.5 + 0.5) * canvasW;
-      u.drawY = (-headVec.y * 0.5 + 0.5) * canvasH + 45;
-    });
-  };
+    card.append(prev, info);
 
-  updateGroup3d(battle.allies, false);
-  updateGroup3d(battle.enemies, true);
+    if (canRaid) {
+      const rBtn = document.createElement('button');
+      rBtn.className = 'raid-btn';
+      rBtn.textContent = '⚡ РЕЙД';
+      rBtn.onclick = () => instantRaid(ch);
+      card.appendChild(rBtn);
+    }
 
-  renderer3d.render(scene3d, camera3d);
+    const btn = document.createElement('button');
+    btn.className = 'play-btn';
+    btn.textContent = locked ? '🔒' : 'В БОЙ';
+    btn.disabled = locked;
+    btn.onclick = () => {
+      if (ch.storyPre) playStory(ch.storyPre, () => startBattle(ch, activeModeView !== 'story'));
+      else startBattle(ch, activeModeView !== 'story');
+    };
+    card.appendChild(btn);
+    el.appendChild(card);
+  });
 }
+function renderQuests() {
+  const el = document.getElementById('quests-list');
+  el.innerHTML = '<div class="sec-title"><span>Фонд Спидвагона и Миссии</span></div>';
+
+  const now = Date.now();
+  const waitMs = Math.max(0, (state.freeChestTime || 0) - now);
+  const minsLeft = Math.ceil(waitMs / 60000);
+  const chestCard = document.createElement('div');
+  chestCard.className = 'mode-banner boss';
+  chestCard.style.borderColor = '#ffd700';
+  chestCard.innerHTML = '<div class="ch-info"><h3 style="color:#ffd700">🎁 ПОСЫЛКА ФОНДА СПИДВАГОНА</h3><p>Бесплатные ресурсы каждые 60 минут (+250🪙 +8🏹)</p></div>';
+  const cBtn = document.createElement('button');
+  cBtn.className = 'play-btn';
+  cBtn.disabled = waitMs > 0;
+  cBtn.textContent = waitMs > 0 ? (minsLeft + ' мин') : 'ЗАБРАТЬ';
+  cBtn.onclick = () => {
+    state.coins += 250; state.arrows += 8;
+    state.freeChestTime = Date.now() + 3600000;
+    playSfx('gacha'); saveGame(); updateTopBar(); renderQuests();
+    showModal('ПОСЫЛКА ПОЛУЧЕНА!', '+250 🪙 и +8 🏹 от Фонда Спидвагона!');
+  };
+  chestCard.appendChild(cBtn);
+  el.appendChild(chestCard);
+
+  const qList = Array.of(
+    { id: 'q_wins', title: 'Победить в 3 сражениях', cur: state.quests.wins || 0, req: 3, coins: 350, arrows: 12 },
+    { id: 'q_packs', title: 'Открыть 1 пак в Гаче', cur: state.quests.packs || 0, req: 1, coins: 300, arrows: 15 },
+    { id: 'q_upgs', title: 'Улучшить героя или навык 2 раза', cur: state.quests.upgs || 0, req: 2, coins: 400, arrows: 10 },
+    { id: 'q_tower', title: 'Достичь 3-го этажа Башни Реквиема', cur: state.towerFloor || 1, req: 3, coins: 600, arrows: 25 }
+  );
+
+  qList.forEach(q => {
+    const claimed = state.quests.claimed && state.quests.claimed[q.id];
+    const done = q.cur >= q.req;
+    const card = document.createElement('div');
+    card.className = 'mode-banner';
+    card.innerHTML = '<div class="ch-info"><h3>' + q.title + ' (' + Math.min(q.cur, q.req) + '/' + q.req + ')</h3><p style="color:#ffd700">Награда: +' + q.coins + '🪙 +' + q.arrows + '🏹</p></div>';
+    const btn = document.createElement('button');
+    btn.className = 'play-btn';
+    btn.disabled = claimed || !done;
+    btn.textContent = claimed ? '✓' : (done ? 'НАГРАДА' : 'В ПУТИ');
+    btn.onclick = () => {
+      state.coins += q.coins; state.arrows += q.arrows;
+      state.quests.claimed[q.id] = true;
+      playSfx('gacha'); saveGame(); updateTopBar(); renderQuests();
+    };
+    card.appendChild(btn);
+    el.appendChild(card);
+  });
+}
+
 function renderHeroes() {
   const synBox = document.getElementById('synergy-box');
   const syn = getSquadSynergy();
@@ -190,7 +318,7 @@ function renderHeroes() {
   const slotBar = document.getElementById('squad-slots');
   slotBar.innerHTML = '';
   for (let i = 0; i < 4; i++) {
-    const id = state.squad[i];
+    const id = state.squad.at(i);
     const h = HERO_DB.find(x => x.id === id);
     const div = document.createElement('div');
     div.className = 'squad-slot';
@@ -227,7 +355,7 @@ function renderHeroes() {
     } else {
       const cvs = document.createElement('canvas');
       cvs.width = 110; cvs.height = 105;
-      drawFullFighter(cvs.getContext('2d'), h, 55, 68, 1.25, false, 0, true);
+      safeDrawFighter(cvs.getContext('2d'), h, 55, 68, 1.25, false, 0, true);
       pWrap.appendChild(cvs);
     }
 
@@ -238,7 +366,7 @@ function renderHeroes() {
     const clsB = document.createElement('div');
     clsB.className = 'tmnt-cls-badge';
     clsB.style.background = CLASSES[h.cls].color;
-    clsB.textContent = CLASSES[h.cls].name[0];
+    clsB.textContent = CLASSES[h.cls].name.at(0);
 
     const starsRow = document.createElement('div');
     starsRow.className = 'tmnt-stars-row';
@@ -256,7 +384,6 @@ function renderHeroes() {
     grid.appendChild(card);
   });
 }
-
 function openHeroDetail(id) {
   playSfx('click');
   activeDetailId = id;
@@ -282,7 +409,7 @@ function openHeroDetail(id) {
     pCtx.strokeStyle = rar.color;
     pCtx.lineWidth = 2;
     pCtx.beginPath(); pCtx.ellipse(63, 126, 42, 11, 0, 0, Math.PI * 2); pCtx.stroke();
-    drawFullFighter(pCtx, h, 63, 88, 1.32, false, pTick, true);
+    safeDrawFighter(pCtx, h, 63, 88, 1.32, false, pTick, true);
     pedestalAnim = requestAnimationFrame(animPedestal);
   }
   animPedestal();
@@ -315,7 +442,7 @@ function openHeroDetail(id) {
   skBox.innerHTML = '<div class="skill-item passive"><div><strong style="color:#ffd700">ПАССИВКА: ' + h.passive.name + '</strong><div style="font-size:11px;color:#ddd">' + h.passive.desc + '</div></div><span>' + (hs.stars >= 2 ? 'АКТИВНА' : 'С 2★') + '</span></div>';
   h.skills.forEach((sk, i) => {
     const locked = hs.stars < sk.reqStar;
-    const slvl = hs.skillLvls[i] || 1;
+    const slvl = hs.skillLvls.at(i) || 1;
     const cost = slvl * 130;
     const item = document.createElement('div');
     item.className = 'skill-item' + (locked ? ' locked-sk' : '');
@@ -346,201 +473,67 @@ function openHeroDetail(id) {
   });
   document.getElementById('hero-detail-modal').style.display = 'flex';
 }
-function sync3DBattleUnits(battle) {
-  if (!unitsGroup3d || !battle) return;
-  while (unitsGroup3d.children.length) unitsGroup3d.remove(unitsGroup3d.children[0]);
 
-  const placeTeam = (list, isEnemy) => {
-    list.forEach((u, i) => {
-      const mesh = create3DFighterMesh(u.h, isEnemy);
-      const zPos = (i - (list.length - 1) / 2) * 2.15;
-      const xPos = isEnemy ? 3.1 : -3.1;
-      mesh.position.set(xPos, 0, zPos);
-      u.mesh3d = mesh;
-      u.baseX3d = xPos;
-      u.baseZ3d = zPos;
-      unitsGroup3d.add(mesh);
-    });
+function handleHeroPhotoUpload(e) {
+  const file = e.target.files.item(0);
+  if (!file || !activeDetailId) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 140; c.height = 140;
+      c.getContext('2d').drawImage(img, 0, 0, 140, 140);
+      state.customImgs[activeDetailId] = c.toDataURL('image/jpeg', 0.82);
+      saveGame();
+      openHeroDetail(activeDetailId);
+    };
+    img.src = ev.target.result;
   };
-  placeTeam(battle.allies, false);
-  placeTeam(battle.enemies, true);
+  reader.readAsDataURL(file);
 }
 
-function render3DFrame(battle, tick, canvasW, canvasH) {
-  if (!renderer3d || !scene3d || !camera3d || !battle) return;
-  const container = document.getElementById('battle-3d');
-  if (container && (renderer3d.domElement.width !== canvasW || renderer3d.domElement.height !== canvasH)) {
-    renderer3d.setSize(canvasW, canvasH);
-    camera3d.aspect = canvasW / canvasH;
-    camera3d.updateProjectionMatrix();
-  }
-
-  camera3d.position.x = Math.sin(tick * 0.012) * 0.45;
-  camera3d.lookAt(0, 1.35, 0);
-
-  const updateGroup3d = (list, isEnemy) => {
-    const alive = list.filter(x => x.hp > 0);
-    list.forEach(u => {
-      if (!u.mesh3d) return;
-      if (u.hp <= 0) { u.mesh3d.visible = false; return; }
-      u.mesh3d.visible = true;
-
-      const lunge = (u.ox || 0) * 0.045;
-      u.mesh3d.position.x = u.baseX3d + lunge;
-      u.mesh3d.position.y = Math.abs(Math.sin(tick * 0.08)) * 0.06;
-
-      const st = u.mesh3d.userData.standGroup;
-      if (st) {
-        const activeStand = u.standFx > 0 || battle.active === u;
-        st.position.z = activeStand ? 0.95 : -0.85;
-        st.position.y = 0.4 + Math.sin(tick * 0.15) * 0.14;
-        st.scale.setScalar(activeStand ? 1.22 : 0.95);
-      }
-
-      const ring = u.mesh3d.userData.selRing;
-      if (ring) {
-        const isTarget = isEnemy && alive[Math.min(battle.targetIdx, alive.length - 1)] === u;
-        ring.visible = isTarget || battle.active === u;
-        ring.material.color.setHex(battle.active === u ? 0xffd700 : 0xff1744);
-      }
-
-      const headVec = new THREE.Vector3(u.mesh3d.position.x, 2.75, u.mesh3d.position.z);
-      headVec.project(camera3d);
-      u.drawX = (headVec.x * 0.5 + 0.5) * canvasW;
-      u.drawY = (-headVec.y * 0.5 + 0.5) * canvasH + 45;
-    });
-  };
-
-  updateGroup3d(battle.allies, false);
-  updateGroup3d(battle.enemies, true);
-
-  renderer3d.render(scene3d, camera3d);
+function closeHeroDetail() {
+  if (pedestalAnim) cancelAnimationFrame(pedestalAnim);
+  document.getElementById('hero-detail-modal').style.display = 'none';
+  renderHeroes();
 }
-function startBattle(stage, isTrial) {
-  playSfx('click');
-  startJoJoMusic();
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('battle-screen').classList.add('active');
-  const wrap = document.getElementById('battle-stage-wrap');
-  const canvas = document.getElementById('battle-canvas');
-  canvas.width = (wrap && wrap.clientWidth) || window.innerWidth;
-  canvas.height = (wrap && wrap.clientHeight) || (window.innerHeight - 160);
-
-  let theme = stage.arenaTheme || 'rome';
-  if (!stage.arenaTheme) {
-    if (stage.id <= 3 || stage.id === 'ar_2') theme = 'cairo';
-    else if (stage.id === 4 || stage.id === 101 || stage.id === 102) theme = 'morioh';
-  }
-
-  const has3D = typeof init3DEngine === 'function' && init3DEngine();
-  if (has3D) build3DArena(theme);
-
-  battle = {
-    stage, isTrial, arenaTheme: theme, has3D, wave: 0, allies: Array(0), enemies: Array(0),
-    active: null, targetIdx: 0, fx: Array(0), anims: Array(0), shake: 0, timeInvert: 0, busy: false, aiTimer: 0
-  };
-  loadWave();
-  if (animId) cancelAnimationFrame(animId);
-  loopBattle();
+function unlockHero(id) {
+  const h = HERO_DB.find(x => x.id === id); const hs = state.heroes[id];
+  const rar = RARITY[h.rarity] || RARITY.COMMON;
+  if (hs.shards < rar.unlockCost) return;
+  hs.shards -= rar.unlockCost; hs.unlocked = true; hs.stars = rar.startStar;
+  if (state.squad.length < 4) state.squad.push(id);
+  state.quests.upgs = (state.quests.upgs || 0) + 1;
+  playSfx('gacha'); saveGame(); openHeroDetail(id);
 }
-
-function loadWave() {
-  const w = battle.stage.waves[battle.wave];
-  const allyIds = state.squad.length ? state.squad : ['kakyoin'];
-  const syn = getSquadSynergy();
-  battle.allies = allyIds.map(id => {
-    const h = HERO_DB.find(x => x.id === id);
-    const hs = state.heroes[id];
-    const st = getHeroStats(h, hs);
-    const hp = syn ? Math.round(st.hp * syn.hpMult) : st.hp;
-    const atk = syn ? Math.round(st.atk * syn.atkMult) : st.atk;
-    const spd = syn ? (st.spd + syn.spdAdd) : st.spd;
-    return { side: 'ally', h, hs, hp: hp, maxHp: hp, atk: atk, spd: spd, shield: 0, stun: 0, poison: 0, buff: 0, cd: Array(4).fill(0), gauge: 0, ox: 0, standFx: 0, drawX: 100, drawY: 200 };
-  });
-  battle.enemies = w.map(e => {
-    const h = HERO_DB.find(x => x.id === e.id);
-    const st = getHeroStats(h, { lvl: e.lvl, stars: e.stars, skillLvls: Array(4).fill(1) });
-    return { side: 'enemy', h, hs: { stars: e.stars }, hp: st.hp, maxHp: st.hp, atk: st.atk, spd: st.spd, shield: 0, stun: 0, poison: 0, buff: 0, cd: Array(4).fill(0), gauge: 0, ox: 0, standFx: 0, drawX: 250, drawY: 200 };
-  });
-  battle.targetIdx = 0; battle.active = null; battle.busy = false;
-  if (battle.has3D && typeof sync3DBattleUnits === 'function') sync3DBattleUnits(battle);
-  document.getElementById('battle-wave-lbl').textContent = 'Волна ' + (battle.wave + 1) + '/' + battle.stage.waves.length;
+function lvlUpHero(id) {
+  const hs = state.heroes[id]; const cost = hs.lvl * 180;
+  if (state.coins < cost) return;
+  state.coins -= cost; hs.lvl++;
+  state.quests.upgs = (state.quests.upgs || 0) + 1;
+  playSfx('heal'); saveGame(); updateTopBar(); openHeroDetail(id);
 }
-
-function toggleAuto() { autoBattle = !autoBattle; document.getElementById('btn-auto').classList.toggle('on', autoBattle); }
-function toggleSpeed() { battleSpeed = battleSpeed === 1 ? 2 : 1; document.getElementById('btn-speed').textContent = 'x' + battleSpeed; }
-function toggleSound() {
-  soundEnabled = !soundEnabled;
-  document.getElementById('btn-sound').classList.toggle('on', soundEnabled);
-  if (soundEnabled && battle) startJoJoMusic(); else stopJoJoMusic();
+function starUpHero(id) {
+  const hs = state.heroes[id]; const req = hs.stars * 20;
+  if (hs.stars >= 5 || hs.shards < req) return;
+  hs.shards -= req; hs.stars++;
+  state.quests.upgs = (state.quests.upgs || 0) + 1;
+  playSfx('gacha'); saveGame(); openHeroDetail(id);
 }
-function retreatBattle() {
-  stopJoJoMusic();
-  if (animId) cancelAnimationFrame(animId);
-  battle = null;
-  switchTab('campaign', document.querySelector('.nav-btn'));
+function upgSkill(id, idx) {
+  const hs = state.heroes[id]; const cost = (hs.skillLvls.at(idx) || 1) * 130;
+  if (state.coins < cost) return;
+  state.coins -= cost; hs.skillLvls.splice(idx, 1, (hs.skillLvls.at(idx) || 1) + 1);
+  state.quests.upgs = (state.quests.upgs || 0) + 1;
+  playSfx('heal'); saveGame(); updateTopBar(); openHeroDetail(id);
 }
-function spawnFx(x, y, color, txt) { battle.fx.push({ x, y, color, txt, life: 36 }); }
-
-function useSkill(skIdx) {
-  const u = battle.active;
-  if (!u || u.side !== 'ally' || battle.busy || u.cd[skIdx] > 0) return;
-  const sk = u.h.skills[skIdx];
-  if (u.hs.stars < sk.reqStar) return;
-  document.getElementById('skill-tooltip').style.display = 'none';
-  executeSkill(u, sk, skIdx);
+function toggleSquad(id) {
+  const idx = state.squad.indexOf(id);
+  if (idx >= 0) { if (state.squad.length > 1) state.squad.splice(idx, 1); }
+  else if (state.squad.length < 4) state.squad.push(id);
+  playSfx('click'); saveGame(); openHeroDetail(id);
 }
-
-function executeSkill(u, sk, skIdx) {
-  battle.busy = true;
-  u.cd[skIdx] = sk.cd;
-  u.standFx = 42;
-  const foes = (u.side === 'ally' ? battle.enemies : battle.allies).filter(x => x.hp > 0);
-  const mates = (u.side === 'ally' ? battle.allies : battle.enemies).filter(x => x.hp > 0);
-  if (!foes.length) return;
-  const mainTarget = foes[Math.min(battle.targetIdx, foes.length - 1)] || foes[0];
-
-  const isRanged = ['beam', 'emerald', 'timestop', 'shield', 'heal', 'explosion'].includes(sk.fx);
-  u.ox = isRanged ? (u.side === 'ally' ? 14 : -14) : (u.side === 'ally' ? 54 : -54);
-
-  battle.anims.push({
-    fx: sk.fx || 'punch',
-    sx: u.drawX, sy: u.drawY,
-    tx: mainTarget.drawX, ty: mainTarget.drawY,
-    color: u.h.standColor,
-    life: 28, maxLife: 28
-  });
-
-  if (sk.fx === 'timestop') { battle.timeInvert = 48; playSfx('timestop'); }
-  else if (sk.fx === 'explosion') { battle.shake = 15; playSfx('explosion'); }
-  else if (sk.type.includes('heal') || sk.type.includes('shield')) { playSfx('heal'); }
-  else { battle.shake = 7; playSfx('punch'); }
-
-  const mult = sk.mult * (1 + ((u.hs.skillLvls && u.hs.skillLvls[skIdx] ? u.hs.skillLvls[skIdx] : 1) - 1) * 0.12) * (1 + u.buff * 0.35);
-  const hit = (t, m) => {
-    if (!t || t.hp <= 0) return;
-    let dmg = Math.max(10, Math.round(u.atk * m));
-    if (CLASSES[u.h.cls].beats === t.h.cls) dmg = Math.round(dmg * 1.25);
-    const absorbed = Math.min(t.shield, dmg);
-    t.shield -= absorbed;
-    t.hp = Math.max(0, t.hp - (dmg - absorbed));
-    if (u.h.id === 'dio') u.hp = Math.min(u.maxHp, u.hp + Math.round(dmg * 0.15));
-    spawnFx(t.drawX, t.drawY - 22, u.h.standColor, '-' + dmg);
-  };
-
-  if (sk.type === 'single' || sk.type === 'single_haste') hit(mainTarget, mult);
-  else if (sk.type === 'stun') { hit(mainTarget, mult); mainTarget.stun = 1; }
-  else if (sk.type === 'aoe' || sk.type === 'aoe_heal' || sk.type === 'aoe_shield' || sk.type === 'aoe_buff') foes.forEach(f => hit(f, mult));
-  else if (sk.type === 'aoe_stun' || sk.type === 'ger_ult') foes.forEach(f => { hit(f, mult); f.stun = 1; });
-  else if (sk.type === 'poison') { hit(mainTarget, mult); mainTarget.poison = 3; }
-  else if (sk.type === 'aoe_poison') foes.forEach(f => { hit(f, mult); f.poison = 3; });
-
-  if (sk.type.includes('heal')) mates.forEach(m => { const hAmt = Math.round(u.maxHp * 0.25); m.hp = Math.min(m.maxHp, m.hp + hAmt); spawnFx(m.drawX, m.drawY - 28, '#00e676', '+' + hAmt); });
-  if (sk.type.includes('shield')) mates.forEach(m => { m.shield += Math.round(u.maxHp * 0.22); });
-  if (sk.type.includes('buff')) mates.forEach(m => { m.buff = Math.min(2, m.buff + 1); });
-
-  setTimeout(() => {
-    if (!battle) return;
     u.ox = 0; battle.active = null; battle.busy = false; battle.aiTimer = 0;
     checkBattleState();
   }, 450 / battleSpeed);
@@ -571,6 +564,7 @@ function checkBattleState() {
     }
   }
 }
+
 function renderSkillPanel() {
   const u = battle.active;
   const row = document.getElementById('skills-row');
@@ -579,11 +573,11 @@ function renderSkillPanel() {
   tip.style.display = 'none';
   row.innerHTML = '';
   if (!u || u.side !== 'ally') { lbl.textContent = 'Ход противника...'; return; }
-  lbl.innerHTML = '<span>Ход: <strong style="color:#fff">' + u.h.name + '</strong></span><span style="font-size:10px;color:#bbb">Зажми иконку = описание</span>';
+  lbl.textContent = 'Ход: ' + u.h.name + ' (зажми иконку = описание)';
 
   u.h.skills.forEach((sk, i) => {
     const locked = u.hs.stars < sk.reqStar;
-    const cd = u.cd[i] || 0;
+    const cd = u.cd.at(i) || 0;
     const btn = document.createElement('button');
     btn.className = 'skill-btn';
     btn.disabled = locked || cd > 0 || battle.busy;
@@ -597,7 +591,7 @@ function renderSkillPanel() {
     const nm = document.createElement('span');
     nm.className = 'sk-name';
     nm.style.marginTop = '4px';
-    nm.textContent = locked ? (sk.reqStar + '★') : sk.name.split(' ')[0];
+    nm.textContent = locked ? (sk.reqStar + '★') : sk.name.split(' ').at(0);
     btn.appendChild(nm);
 
     if (cd > 0) {
@@ -612,7 +606,7 @@ function renderSkillPanel() {
       didHold = false;
       holdTimer = setTimeout(() => {
         didHold = true;
-        tip.innerHTML = '<strong style="color:#ffd700">' + sk.name + '</strong> (КД: ' + sk.cd + ' ход.)<br>' + sk.desc + (locked ? ' • Требуется ' + sk.reqStar + '★' : '');
+        tip.textContent = sk.name + ' (КД: ' + sk.cd + ' ход.): ' + sk.desc + (locked ? ' • Требуется ' + sk.reqStar + '★' : '');
         tip.style.display = 'block';
       }, 240);
     });
@@ -624,11 +618,11 @@ function renderSkillPanel() {
     row.appendChild(btn);
   });
 }
-
 document.getElementById('battle-canvas').addEventListener('touchstart', e => {
   if (!battle) return;
   const rect = e.target.getBoundingClientRect();
-  const tx = e.touches[0].clientX - rect.left, ty = e.touches[0].clientY - rect.top;
+  const touch = e.touches.item(0);
+  const tx = touch.clientX - rect.left, ty = touch.clientY - rect.top;
   const alive = battle.enemies.filter(x => x.hp > 0);
   alive.forEach((en, idx) => {
     if (Math.hypot(tx - en.drawX, ty - en.drawY) < 55) battle.targetIdx = idx;
@@ -659,10 +653,10 @@ function loopBattle() {
     drawEpicArena(ctx, w, h, tick, battle.timeInvert, battle.arenaTheme);
   }
 
-  const all = [...battle.allies, ...battle.enemies].filter(x => x.hp > 0);
+  const all = battle.allies.concat(battle.enemies).filter(x => x.hp > 0);
   if (!battle.active && !battle.busy && all.length) {
     all.forEach(u => { u.gauge += (u.spd / 100) * 1.4 * battleSpeed; });
-    const ready = all.filter(u => u.gauge >= 100).sort((a, b) => b.gauge - a.gauge)[0];
+    const ready = all.filter(u => u.gauge >= 100).sort((a, b) => b.gauge - a.gauge).at(0);
     if (ready) {
       ready.gauge = 0;
       ready.cd = ready.cd.map(c => Math.max(0, c - 1));
@@ -677,9 +671,9 @@ function loopBattle() {
       battle.aiTimer += battleSpeed;
       if (battle.aiTimer >= 26) {
         const u = battle.active;
-        const avail = [0, 1, 2, 3].filter(i => u.hs.stars >= u.h.skills[i].reqStar && u.cd[i] === 0);
-        const pick = avail[avail.length - 1] || 0;
-        executeSkill(u, u.h.skills[pick], pick);
+        const avail = Array.of(0, 1, 2, 3).filter(i => u.hs.stars >= u.h.skills.at(i).reqStar && u.cd.at(i) === 0);
+        const pick = avail.at(-1) || 0;
+        executeSkill(u, u.h.skills.at(pick), pick);
       }
     }
   }
@@ -693,7 +687,7 @@ function loopBattle() {
         const x = (isEnemy ? w * 0.74 : w * 0.26) + stagger + u.ox;
         u.drawX = x; u.drawY = y;
         if (u.standFx > 0) u.standFx--;
-        drawFullFighter(ctx, u.h, x, y, 0.88, isEnemy, tick, u.standFx > 0 || battle.active === u);
+        safeDrawFighter(ctx, u.h, x, y, 0.88, isEnemy, tick, u.standFx > 0 || battle.active === u);
       } else {
         if (u.standFx > 0) u.standFx--;
       }

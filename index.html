@@ -5,21 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>JoJo: Stand Legends 3D</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=60">
 <script src="https://cloudflare.com"></script>
 <style>
   #lobby-fx { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
-  #skill-tooltip { position: absolute; bottom: 126px; left: 12px; right: 12px; background: rgba(16,10,44,0.97); border: 2px solid #ffd700; border-radius: 10px; padding: 10px; font-size: 12px; color: #fff; display: none; z-index: 60; box-shadow: 0 4px 20px rgba(0,0,0,0.85); }
+  #skill-tooltip { position: absolute; bottom: 132px; left: 10px; right: 10px; background: rgba(16,10,44,0.98); border: 3px solid #ffd700; border-radius: 12px; padding: 10px; font-size: 12px; color: #fff; display: none; z-index: 60; box-shadow: 0 6px 0 #000; }
   #gacha-anim-stage { display: none; flex-direction: column; align-items: center; justify-content: center; margin: 12px 0; }
-  #story-overlay { position: fixed; inset: 0; background: rgba(5, 2, 16, 0.92); z-index: 80; display: none; flex-direction: column; justify-content: flex-end; padding: 16px 14px 28px; }
-  .manga-box { background: linear-gradient(135deg, #251154, #0d0524); border: 2.5px solid #ffd700; border-radius: 14px; padding: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 0 30px rgba(224, 64, 251, 0.45); }
-  .manga-speaker { font-size: 13px; font-weight: 900; color: #ffd700; margin-bottom: 5px; text-transform: uppercase; }
+  #story-overlay { position: fixed; inset: 0; background: rgba(5, 2, 16, 0.94); z-index: 80; display: none; flex-direction: column; justify-content: flex-end; padding: 16px 14px 28px; }
+  .manga-box { background: linear-gradient(135deg, #2b1363, #11052e); border: 3px solid #000; border-radius: 14px; padding: 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 0 #000, inset 0 2px 0 #ffd700; }
+  .manga-speaker { font-size: 13px; font-weight: 900; color: #ffd700; margin-bottom: 5px; text-transform: uppercase; text-shadow: 0 2px 0 #000; }
   .manga-text { font-size: 13px; color: #fff; line-height: 1.45; font-style: italic; }
-  .synergy-banner { background: linear-gradient(90deg, rgba(255,215,0,0.22), rgba(224,64,251,0.18)); border: 1.5px solid #ffd700; border-radius: 10px; padding: 7px 10px; margin-bottom: 10px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; }
-  .raid-btn { padding: 8px 10px; border: 1.5px solid #ffd700; border-radius: 9px; background: linear-gradient(180deg, #ffe082, #ff8f00); color: #120726; font-weight: 900; font-size: 10px; cursor: pointer; margin-right: 5px; }
+  .synergy-banner { background: linear-gradient(90deg, #35187a, #1d0a4a); border: 2.5px solid #000; border-radius: 10px; padding: 7px 10px; margin-bottom: 10px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 3px 0 #000; }
+  .raid-btn { padding: 8px 10px; background: linear-gradient(180deg, #ffe082, #ff8f00); color: #000; font-size: 10px; margin-right: 5px; }
   #battle-stage-wrap { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; }
   #battle-3d { position: absolute; inset: 0; z-index: 1; }
   #battle-canvas { position: absolute; inset: 0; z-index: 2; pointer-events: auto; background: transparent !important; }
+  .turn-strip { display: flex; gap: 4px; align-items: center; background: #0d0424; border: 2px solid #000; border-radius: 8px; padding: 2px 6px; }
+  .turn-dot { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #000; font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; color: #000; }
+  .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .shop-card { background: linear-gradient(180deg, #2d146b, #140736); border: 3px solid #000; border-radius: 13px; padding: 10px; text-align: center; box-shadow: 0 5px 0 #000; }
 </style>
 </head>
 <body>
@@ -27,11 +31,18 @@
 <input type="file" id="photo-picker" accept="image/*" style="display:none" onchange="handleHeroPhotoUpload(event)">
 
 <div class="top-bar">
-  <div class="game-title">JOJO 3D LEGENDS</div>
+  <div class="player-badge">
+    <div class="lvl-hex" id="plr-lvl">1</div>
+    <div class="xp-wrap">
+      <div class="xp-title">STAND MASTER</div>
+      <div class="xp-bar"><div class="xp-fill" id="plr-xp-fill"></div></div>
+    </div>
+  </div>
   <div class="res-group">
+    <div class="res-pill">⚡ <span id="res-energy">60</span>/60</div>
     <div class="res-pill">🪙 <span id="res-coins">0</span></div>
     <div class="res-pill">🏹 <span id="res-arrows">0</span></div>
-    <div class="res-pill">✨ <span id="res-xp">0</span></div>
+    <div class="res-pill">🏆 <span id="res-cups">0</span></div>
   </div>
 </div>
 
@@ -43,13 +54,14 @@
   <div class="sec-title"><span>Коллекция бойцов (21)</span></div>
   <div class="hero-grid" id="hero-grid"></div>
 </div></div>
+<div id="screen-shop" class="screen"><div class="content" id="shop-list"></div></div>
 <div id="screen-quests" class="screen"><div class="content" id="quests-list"></div></div>
 <div id="screen-gacha" class="screen"><div class="content" id="gacha-list"></div></div>
 
 <div id="battle-screen" class="screen">
   <div id="battle-hud">
     <button class="hud-ctrl" onclick="retreatBattle()">◀ Выход</button>
-    <span id="battle-wave-lbl">Волна 1/2</span>
+    <span id="battle-wave-lbl" style="font-weight:900;font-size:12px;color:#ffd700">Волна 1/2</span>
     <div style="display:flex;gap:4px">
       <button class="hud-ctrl" id="btn-auto" onclick="toggleAuto()">AUTO</button>
       <button class="hud-ctrl" id="btn-speed" onclick="toggleSpeed()">x1</button>
@@ -68,16 +80,19 @@
 </div>
 
 <div class="nav-bar">
-  <button class="nav-btn active" onclick="switchTab('campaign', this)">⚔️ РЕЖИМЫ</button>
-  <button class="nav-btn" onclick="switchTab('heroes', this)">👥 ГЕРОИ</button>
-  <button class="nav-btn" onclick="switchTab('quests', this)">📜 ЗАДАНИЯ</button>
-  <button class="nav-btn" onclick="switchTab('gacha', this)">🎰 ГАЧА</button>
+  <button class="nav-btn active" onclick="switchTab('campaign', this)">⚔️<br>РЕЖИМЫ</button>
+  <button class="nav-btn" onclick="switchTab('heroes', this)">👥<br>ГЕРОИ</button>
+  <button class="nav-btn" onclick="switchTab('shop', this)">🧬<br>МАГАЗИН</button>
+  <button class="nav-btn" onclick="switchTab('quests', this)">📜<br>МИССИИ</button>
+  <button class="nav-btn" onclick="switchTab('gacha', this)">🎰<br>КАПСУЛЫ</button>
 </div>
 
 <div id="hero-detail-modal">
-  <div class="hd-header"><strong id="hd-name">Герой</strong><button class="hud-ctrl" onclick="closeHeroDetail()">✕</button></div>
+  <div class="hd-header"><strong id="hd-name" style="font-size:15px">Герой</strong><button class="hud-ctrl" onclick="closeHeroDetail()">✕</button></div>
   <div class="hd-stage-wrap">
-    <div class="pedestal-box"><canvas id="hd-avatar" width="126" height="148"></canvas></div>
+    <div class="pedestal-box" id="pedestal-3d-wrap" style="width:136px;height:156px;position:relative">
+      <canvas id="hd-avatar" width="136" height="156"></canvas>
+    </div>
     <div style="flex:1">
       <div id="hd-meta" style="font-size:12px;color:#e1bee7;line-height:1.45;margin-bottom:8px"></div>
       <div class="hd-stats" id="hd-stats" style="margin-bottom:0"></div>
@@ -88,9 +103,9 @@
 </div>
 
 <div id="story-overlay" onclick="nextStoryLine()">
-  <div style="text-align:center;color:#ffd700;font-weight:900;font-size:11px;margin-bottom:8px;letter-spacing:1px">СЮЖЕТ МАНГИ JOJO • НАЖМИ ЧТОБЫ ПРОДОЛЖИТЬ ▶</div>
+  <div style="text-align:center;color:#ffd700;font-weight:900;font-size:11px;margin-bottom:8px;letter-spacing:1px">КОМИКС-СЮЖЕТ JOJO • НАЖМИ ЧТОБЫ ПРОДОЛЖИТЬ ▶</div>
   <div class="manga-box">
-    <canvas id="story-portrait" width="76" height="92" style="border-radius:10px;border:2px solid #ffd700;background:#12072e;flex-shrink:0"></canvas>
+    <canvas id="story-portrait" width="76" height="92" style="border-radius:10px;border:2.5px solid #000;background:#12072e;flex-shrink:0"></canvas>
     <div style="flex:1">
       <div class="manga-speaker" id="story-speaker"></div>
       <div class="manga-text" id="story-text"></div>
@@ -99,28 +114,28 @@
 </div>
 
 <div id="gacha-overlay">
-  <h2 style="color:#ffd700;margin:0">ПРОБУЖДЕНИЕ СТЕНДА</h2>
+  <h2 style="color:#ffd700;margin:0;text-shadow:0 3px 0 #000">КАПСУЛА РЕКВИЕМА</h2>
   <div id="gacha-anim-stage">
-    <canvas id="gacha-canvas" width="280" height="240" style="border-radius:16px;border:2px solid #ffd700;background:#0a031f"></canvas>
-    <div style="color:#ffd700;font-weight:900;font-size:12px;margin-top:10px;letter-spacing:1px">СТРЕЛА РЕКВИЕМА ПРОНЗАЕТ СУДЬБУ...</div>
+    <canvas id="gacha-canvas" width="280" height="240" style="border-radius:16px;border:3px solid #000;background:#0a031f;box-shadow:0 6px 0 #000"></canvas>
+    <div style="color:#ffd700;font-weight:900;font-size:12px;margin-top:10px;letter-spacing:1px">СТРЕЛА ПРОБУЖДАЕТ СИЛУ СТЕНДА...</div>
   </div>
   <div class="loot-grid" id="loot-grid"></div>
-  <button class="play-btn" id="gacha-close-btn" onclick="closeGacha()">ЗАБРАТЬ</button>
+  <button class="play-btn" id="gacha-close-btn" onclick="closeGacha()">ЗАБРАТЬ НАГРАДУ</button>
 </div>
 
 <div id="modal">
-  <h2 id="modal-title"></h2>
-  <p id="modal-text"></p>
+  <h2 id="modal-title" style="color:#ffd700;text-shadow:0 3px 0 #000"></h2>
+  <p id="modal-text" style="font-size:13px;line-height:1.4"></p>
   <button class="play-btn" onclick="closeModal()">ПРОДОЛЖИТЬ</button>
 </div>
 
-<script>window.onerror = function(msg, url, line) { alert('Ошибка в ' + (url || '').split('/').pop() + ' на строке ' + line + ':\n' + msg); };</script>
-<script src="data.js?v=51"></script>
-<script src="graphics.js?v=51"></script>
-<script src="art_arena.js?v=51"></script>
-<script src="art_stands.js?v=51"></script>
-<script src="art_heroes.js?v=51"></script>
-<script src="engine3d.js?v=51"></script>
-<script src="game.js?v=51"></script>
+<script>window.onerror = function(msg, url, line) { console.warn(msg, line); };</script>
+<script src="data.js?v=60"></script>
+<script src="graphics.js?v=60"></script>
+<script src="art_arena.js?v=60"></script>
+<script src="art_stands.js?v=60"></script>
+<script src="art_heroes.js?v=60"></script>
+<script src="engine3d.js?v=60"></script>
+<script src="game.js?v=60"></script>
 </body>
 </html>

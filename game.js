@@ -534,6 +534,218 @@ function toggleSquad(id) {
   else if (state.squad.length < 4) state.squad.push(id);
   playSfx('click'); saveGame(); openHeroDetail(id);
 }
+function renderGacha() {
+  const el = document.getElementById('gacha-list');
+  el.innerHTML = '<div class="sec-title"><span>Витрина капсул и Стрел Реквиема</span></div>';
+  GACHA_PACKS.forEach(p => {
+    const icon = p.costType === 'coins' ? '🪙' : '🏹';
+    const card = document.createElement('div');
+    card.className = 'pack-showcase' + (p.guaranteedLegend ? ' legendary' : '');
+
+    const art = document.createElement('canvas');
+    art.className = 'pack-art'; art.width = 74; art.height = 94;
+    if (typeof drawBoosterPackArt === 'function') drawBoosterPackArt(art, p);
+
+    const body = document.createElement('div');
+    body.className = 'pack-body';
+    body.innerHTML = '<h3>' + p.title + '</h3><p>' + p.desc + '</p>';
+
+    const btn = document.createElement('button');
+    btn.className = 'pull-btn';
+    btn.style.cssText = 'background:linear-gradient(180deg,#ffe082,#ff8f00);color:#000';
+    btn.textContent = 'КУПИТЬ ПАК (' + p.cost + icon + ')';
+    btn.onclick = () => openPack(p.id);
+
+    body.appendChild(btn);
+    card.append(art, body);
+    el.appendChild(card);
+  });
+}
+
+function openPack(packId) {
+  const p = GACHA_PACKS.find(x => x.id === packId);
+  const cur = p.costType === 'coins' ? state.coins : state.arrows;
+  if (!p || cur < p.cost) return showModal('Не хватает ресурсов', 'Пройди главы саги, Башню Реквиема или фарм-испытания.');
+  if (p.costType === 'coins') state.coins -= p.cost; else state.arrows -= p.cost;
+  state.quests.packs = (state.quests.packs || 0) + 1;
+
+  const legends = HERO_DB.filter(h => h.rarity === 'LEGEND');
+  const drops = new Array();
+  for (let i = 0; i < p.cardsCount; i++) {
+    let pool = HERO_DB;
+    if (p.guaranteedLegend && i === p.cardsCount - 1) pool = legends;
+    else if (Math.random() < p.minLegendChance) pool = legends;
+    const h = pool.at(Math.floor(Math.random() * pool.length));
+    const shards = h.rarity === 'LEGEND' ? 5 : (h.rarity === 'EPIC' ? 4 : 3);
+    state.heroes[h.id].shards += shards;
+    drops.push({ h, shards });
+  }
+  saveGame(); updateTopBar(); renderGacha();
+
+  const overlay = document.getElementById('gacha-overlay');
+  const grid = document.getElementById('loot-grid');
+  const animBox = document.getElementById('gacha-anim-stage');
+  const closeBtn = document.getElementById('gacha-close-btn');
+  grid.innerHTML = ''; grid.style.display = 'none'; closeBtn.style.display = 'none';
+  animBox.style.display = 'flex'; overlay.style.display = 'flex';
+  playSfx('timestop');
+
+  const gCvs = document.getElementById('gacha-canvas');
+  const showResults = () => {
+    playSfx('gacha'); animBox.style.display = 'none';
+    grid.style.display = 'grid'; closeBtn.style.display = 'block';
+    drops.forEach((d, i) => {
+      const rar = RARITY[d.h.rarity] || RARITY.COMMON;
+      const item = document.createElement('div');
+      item.className = 'loot-card ' + rar.cls;
+      item.style.animationDelay = (i * 0.08) + 's';
+      item.innerHTML = '<div style="font-size:9px;color:' + rar.color + ';font-weight:900">' + rar.label + '</div>' +
+        '<div style="font-size:13px;font-weight:900;margin:4px 0">' + d.h.name + '</div>' +
+        '<div style="font-size:10px;color:#ccc">' + d.h.stand + '</div>' +
+        '<div style="font-size:12px;color:#ffd700;font-weight:bold;margin-top:4px">+' + d.shards + ' осколков</div>';
+      grid.appendChild(item);
+    });
+  };
+
+  if (typeof playGachaCanvasAnim === 'function' && gCvs) {
+    playGachaCanvasAnim(gCvs, p.guaranteedLegend, showResults);
+  } else {
+    setTimeout(showResults, 900);
+  }
+}
+function closeGacha() { document.getElementById('gacha-overlay').style.display = 'none'; }
+
+function startBattle(stage, isTrial) {
+  playSfx('click');
+  startJoJoMusic();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('battle-screen').classList.add('active');
+  const wrap = document.getElementById('battle-stage-wrap');
+  const canvas = document.getElementById('battle-canvas');
+  canvas.width = (wrap && wrap.clientWidth) || window.innerWidth;
+  canvas.height = (wrap && wrap.clientHeight) || (window.innerHeight - 160);
+
+  let theme = stage.arenaTheme || 'rome';
+  if (!stage.arenaTheme) {
+    if (stage.id <= 3 || stage.id === 'ar_2') theme = 'cairo';
+    else if (stage.id === 4 || stage.id === 101 || stage.id === 102) theme = 'morioh';
+  }
+
+  let has3D = false;
+  try {
+    has3D = typeof init3DEngine === 'function' && init3DEngine();
+    if (has3D) build3DArena(theme);
+  } catch (e) { has3D = false; }
+
+  battle = {
+    stage, isTrial, arenaTheme: theme, has3D, wave: 0, allies: new Array(), enemies: new Array(),
+    active: null, targetIdx: 0, fx: new Array(), anims: new Array(), shake: 0, timeInvert: 0, busy: false, aiTimer: 0
+  };
+  loadWave();
+  if (animId) cancelAnimationFrame(animId);
+  loopBattle();
+}
+
+function loadWave() {
+  const w = battle.stage.waves.at(battle.wave);
+  const allyIds = state.squad.length ? state.squad : Array.of('kakyoin');
+  const syn = getSquadSynergy();
+  battle.allies = allyIds.map(id => {
+    const h = HERO_DB.find(x => x.id === id);
+    const hs = state.heroes[id];
+    const st = getHeroStats(h, hs);
+    const hp = syn ? Math.round(st.hp * syn.hpMult) : st.hp;
+    const atk = syn ? Math.round(st.atk * syn.atkMult) : st.atk;
+    const spd = syn ? (st.spd + syn.spdAdd) : st.spd;
+    return { side: 'ally', h, hs, hp: hp, maxHp: hp, atk: atk, spd: spd, shield: 0, stun: 0, poison: 0, buff: 0, cd: Array.of(0, 0, 0, 0), gauge: 0, ox: 0, standFx: 0, drawX: 100, drawY: 200 };
+  });
+  battle.enemies = w.map(e => {
+    const h = HERO_DB.find(x => x.id === e.id);
+    const st = getHeroStats(h, { lvl: e.lvl, stars: e.stars, skillLvls: Array.of(1, 1, 1, 1) });
+    return { side: 'enemy', h, hs: { stars: e.stars }, hp: st.hp, maxHp: st.hp, atk: st.atk, spd: st.spd, shield: 0, stun: 0, poison: 0, buff: 0, cd: Array.of(0, 0, 0, 0), gauge: 0, ox: 0, standFx: 0, drawX: 250, drawY: 200 };
+  });
+  battle.targetIdx = 0; battle.active = null; battle.busy = false;
+  if (battle.has3D && typeof sync3DBattleUnits === 'function') sync3DBattleUnits(battle);
+  document.getElementById('battle-wave-lbl').textContent = 'Волна ' + (battle.wave + 1) + '/' + battle.stage.waves.length;
+}
+function toggleAuto() { autoBattle = !autoBattle; document.getElementById('btn-auto').classList.toggle('on', autoBattle); }
+function toggleSpeed() { battleSpeed = battleSpeed === 1 ? 2 : 1; document.getElementById('btn-speed').textContent = 'x' + battleSpeed; }
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('btn-sound').classList.toggle('on', soundEnabled);
+  if (soundEnabled && battle) startJoJoMusic(); else stopJoJoMusic();
+}
+function retreatBattle() {
+  stopJoJoMusic();
+  if (animId) cancelAnimationFrame(animId);
+  battle = null;
+  switchTab('campaign', document.querySelector('.nav-btn'));
+}
+function spawnFx(x, y, color, txt) { battle.fx.push({ x, y, color, txt, life: 36 }); }
+
+function useSkill(skIdx) {
+  const u = battle.active;
+  if (!u || u.side !== 'ally' || battle.busy || u.cd.at(skIdx) > 0) return;
+  const sk = u.h.skills.at(skIdx);
+  if (u.hs.stars < sk.reqStar) return;
+  document.getElementById('skill-tooltip').style.display = 'none';
+  executeSkill(u, sk, skIdx);
+}
+
+function executeSkill(u, sk, skIdx) {
+  battle.busy = true;
+  u.cd.splice(skIdx, 1, sk.cd);
+  u.standFx = 42;
+  const foes = (u.side === 'ally' ? battle.enemies : battle.allies).filter(x => x.hp > 0);
+  const mates = (u.side === 'ally' ? battle.allies : battle.enemies).filter(x => x.hp > 0);
+  if (!foes.length) return;
+  const mainTarget = foes.at(Math.min(battle.targetIdx, foes.length - 1)) || foes.at(0);
+
+  const isRanged = Array.of('beam', 'emerald', 'timestop', 'shield', 'heal', 'explosion').includes(sk.fx);
+  u.ox = isRanged ? (u.side === 'ally' ? 14 : -14) : (u.side === 'ally' ? 54 : -54);
+
+  battle.anims.push({
+    fx: sk.fx || 'punch',
+    sx: u.drawX, sy: u.drawY,
+    tx: mainTarget.drawX, ty: mainTarget.drawY,
+    color: u.h.standColor,
+    life: 28, maxLife: 28
+  });
+
+  if (sk.fx === 'timestop') { battle.timeInvert = 48; playSfx('timestop'); }
+  else if (sk.fx === 'explosion') { battle.shake = 15; playSfx('explosion'); }
+  else if (sk.type.includes('heal') || sk.type.includes('shield')) { playSfx('heal'); }
+  else { battle.shake = 7; playSfx('punch'); }
+
+  const mult = sk.mult * (1 + ((u.hs.skillLvls && u.hs.skillLvls.at(skIdx) ? u.hs.skillLvls.at(skIdx) : 1) - 1) * 0.12) * (1 + u.buff * 0.35);
+  const hit = (t, m) => {
+    if (!t || t.hp <= 0) return;
+    let dmg = Math.max(10, Math.round(u.atk * m));
+    if (CLASSES[u.h.cls].beats === t.h.cls) dmg = Math.round(dmg * 1.25);
+    const absorbed = Math.min(t.shield, dmg);
+    t.shield -= absorbed;
+    t.hp = Math.max(0, t.hp - (dmg - absorbed));
+    if (u.h.id === 'dio') u.hp = Math.min(u.maxHp, u.hp + Math.round(dmg * 0.15));
+    spawnFx(t.drawX, t.drawY - 22, u.h.standColor, '-' + dmg);
+  };
+
+  if (sk.type === 'single' || sk.type === 'single_haste') hit(mainTarget, mult);
+  else if (sk.type === 'stun') { hit(mainTarget, mult); mainTarget.stun = 1; }
+  else if (sk.type === 'aoe' || sk.type === 'aoe_heal' || sk.type === 'aoe_shield' || sk.type === 'aoe_buff') foes.forEach(f => hit(f, mult));
+  else if (sk.type === 'aoe_stun' || sk.type === 'ger_ult') foes.forEach(f => { hit(f, mult); f.stun = 1; });
+  else if (sk.type === 'poison') { hit(mainTarget, mult); mainTarget.poison = 3; }
+  else if (sk.type === 'aoe_poison') foes.forEach(f => { hit(f, mult); f.poison = 3; });
+
+  if (sk.type.includes('heal')) mates.forEach(m => { const hAmt = Math.round(u.maxHp * 0.25); m.hp = Math.min(m.maxHp, m.hp + hAmt); spawnFx(m.drawX, m.drawY - 28, '#00e676', '+' + hAmt); });
+  if (sk.type.includes('shield')) mates.forEach(m => { m.shield += Math.round(u.maxHp * 0.22); });
+  if (sk.type.includes('buff')) mates.forEach(m => { m.buff = Math.min(2, m.buff + 1); });
+
+  setTimeout(() => {
+    if (!battle) return;
+    u.ox = 0; battle.active = null; battle.busy = false; battle.aiTimer = 0;
+    checkBattleState();
+  }, 450 / battleSpeed);
+}
 
 function checkBattleState() {
   const aliveEnemies = battle.enemies.filter(e => e.hp > 0);

@@ -1,21 +1,129 @@
 let scene3d = null, camera3d = null, renderer3d = null, arenaGroup3d = null, unitsGroup3d = null, fxGroup3d = null;
-let dirLight3d = null, ambientLight3d = null, toonGradTex = null;
+let dirLight3d = null, toonGradTex = null;
+const FACE_TEX_CACHE = {}, TORSO_TEX_CACHE = {};
 
 function getToonGradient() {
   if (toonGradTex) return toonGradTex;
-  const data = new Uint8Array([90, 90, 90, 255, 195, 195, 195, 255, 255, 255, 255, 255]);
+  const data = new Uint8Array([80, 80, 80, 255, 190, 190, 190, 255, 255, 255, 255, 255]);
   toonGradTex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
   toonGradTex.needsUpdate = true;
   return toonGradTex;
 }
 
+function getHeroFaceTexture(hero) {
+  if (FACE_TEX_CACHE[hero.id]) return FACE_TEX_CACHE[hero.id];
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const isDark = (hero.id === 'pucci' || hero.id === 'avdol');
+  ctx.fillStyle = isDark ? '#795548' : '#ffd8be';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Тени на скулах и штриховка Араки
+  ctx.strokeStyle = isDark ? '#4e342e' : '#c98a6b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(74, 152); ctx.lineTo(92, 168);
+  ctx.moveTo(84, 148); ctx.lineTo(100, 164);
+  ctx.moveTo(182, 152); ctx.lineTo(164, 168);
+  ctx.moveTo(172, 148); ctx.lineTo(156, 164);
+  ctx.stroke();
+
+  // Большие выразительные аниме-глаза
+  const drawEye = (cx) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(cx, 122, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#070314'; ctx.lineWidth = 4; ctx.stroke();
+
+    ctx.fillStyle = hero.standColor || '#00e5ff';
+    ctx.beginPath(); ctx.arc(cx, 122, 11.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#070314';
+    ctx.beginPath(); ctx.arc(cx, 122, 5.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(cx - 4, 117, 4, 0, Math.PI * 2); ctx.fill();
+  };
+  drawEye(96);
+  drawEye(160);
+
+  // Нахмуренные брови, нос и губы
+  ctx.strokeStyle = '#070314'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(72, 98); ctx.lineTo(116, 108);
+  ctx.moveTo(184, 98); ctx.lineTo(140, 108);
+  ctx.stroke();
+
+  ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(128, 125); ctx.lineTo(132, 148); ctx.lineTo(123, 152); ctx.stroke();
+
+  ctx.strokeStyle = '#8d493a'; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(110, 174); ctx.quadraticCurveTo(128, 169, 146, 174); ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  FACE_TEX_CACHE[hero.id] = tex;
+  return tex;
+}
+
+function getHeroTorsoTexture(hero) {
+  if (TORSO_TEX_CACHE[hero.id]) return TORSO_TEX_CACHE[hero.id];
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const isDark = (hero.id === 'pucci' || hero.id === 'avdol');
+  const skin = isDark ? '#795548' : '#ffd8be';
+
+  ctx.fillStyle = hero.color || '#311b92';
+  ctx.fillRect(0, 0, 256, 256);
+
+  if (hero.id === 'dio' || hero.id === 'diavolo') {
+    ctx.fillStyle = skin;
+    ctx.fillRect(88, 20, 80, 220);
+    ctx.strokeStyle = '#b57b5c'; ctx.lineWidth = 4;
+    ctx.strokeRect(102, 70, 22, 28); ctx.strokeRect(132, 70, 22, 28);
+    ctx.strokeRect(102, 106, 22, 28); ctx.strokeRect(132, 106, 22, 28);
+    if (hero.id === 'diavolo') {
+      ctx.strokeStyle = '#880e4f'; ctx.lineWidth = 5;
+      for (let g = 0; g < 256; g += 26) {
+        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(256, g); ctx.moveTo(g, 0); ctx.lineTo(g, 256); ctx.stroke();
+      }
+    }
+  } else if (hero.id === 'bruno') {
+    ctx.fillStyle = '#eceff1'; ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#111111';
+    for (let x = 24; x < 240; x += 48) {
+      for (let y = 24; y < 240; y += 48) {
+        ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else if (hero.id === 'mista') {
+    ctx.fillStyle = '#ff1744';
+    ctx.fillRect(0, 40, 256, 22); ctx.fillRect(116, 0, 24, 256);
+  } else if (hero.id === 'giorno') {
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(128, 95, 28, 0, Math.PI * 2); ctx.fill();
+  } else {
+    // Складки пиджака и золотые пуговицы
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(128, 10); ctx.lineTo(128, 250); ctx.stroke();
+    ctx.fillStyle = '#ffd700';
+    [70, 125, 180].forEach(py => { ctx.beginPath(); ctx.arc(128, py, 6, 0, Math.PI * 2); ctx.fill(); });
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  TORSO_TEX_CACHE[hero.id] = tex;
+  return tex;
+}
+
 function makeAnimeMesh(geo, colorHex, opts = {}) {
-  const mat = new THREE.MeshToonMaterial({
-    color: colorHex,
+  const matParams = {
+    color: opts.map ? 0xffffff : colorHex,
+    map: opts.map || null,
     gradientMap: getToonGradient(),
     transparent: !!opts.transparent,
     opacity: opts.opacity !== undefined ? opts.opacity : 1
-  });
+  };
+  const mat = new THREE.MeshToonMaterial(matParams);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = !opts.noShadow;
   mesh.receiveShadow = true;
@@ -33,7 +141,6 @@ function makeAnimeMesh(geo, colorHex, opts = {}) {
   }
   return mesh;
 }
-
 function init3DEngine() {
   const container = document.getElementById('battle-3d');
   if (!container || typeof THREE === 'undefined') return false;
@@ -54,8 +161,7 @@ function init3DEngine() {
   camera3d.position.set(0, 5.2, 12.2);
   camera3d.lookAt(0, 1.4, 0);
 
-  ambientLight3d = new THREE.AmbientLight(0xffffff, 0.72);
-  scene3d.add(ambientLight3d);
+  scene3d.add(new THREE.AmbientLight(0xffffff, 0.78));
 
   dirLight3d = new THREE.DirectionalLight(0xffe082, 1.35);
   dirLight3d.position.set(6, 14, 9);
@@ -88,7 +194,6 @@ function build3DArena(theme) {
   scene3d.fog = new THREE.FogExp2(skyColor, 0.028);
   dirLight3d.color.setHex(isCairo ? 0xff8a65 : (isMorioh ? 0xfff59d : 0x80d8ff));
 
-  // Многослойный 3D-подиум арены с золотой окантовкой
   const floor = makeAnimeMesh(new THREE.CylinderGeometry(11.5, 12, 0.7, 40), floorColor, { noOutline: true });
   floor.position.y = -0.35;
   arenaGroup3d.add(floor);
@@ -97,7 +202,6 @@ function build3DArena(theme) {
   trim.rotation.x = Math.PI / 2;
   arenaGroup3d.add(trim);
 
-  // Двойной магический круг на полу
   const ring1 = new THREE.Mesh(
     new THREE.RingGeometry(4.1, 4.35, 48),
     new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide })
@@ -110,7 +214,6 @@ function build3DArena(theme) {
   ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.02;
   arenaGroup3d.add(ring1, ring2);
 
-  // Огромная 3D-луна или солнце на горизонте
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(2.6, 24, 24),
     new THREE.MeshBasicMaterial({ color: isCairo ? 0xff1744 : (isMorioh ? 0xffffff : 0xe0f7fa) })
@@ -119,7 +222,6 @@ function build3DArena(theme) {
   arenaGroup3d.add(moon);
 
   if (isCairo) {
-    // Пирамиды и пылающие жаровни Каира
     const p1 = makeAnimeMesh(new THREE.ConeGeometry(3.8, 4.6, 4), 0x69142c);
     p1.position.set(-5.8, 2.3, -12); p1.rotation.y = 0.45;
     const p2 = makeAnimeMesh(new THREE.ConeGeometry(4.6, 5.6, 4), 0x520d21);
@@ -133,7 +235,6 @@ function build3DArena(theme) {
       arenaGroup3d.add(brazier, flame);
     });
   } else if (isMorioh) {
-    // Улица Морио и радиовышка
     [-7.5, -4.8, 4.8, 7.5].forEach((bx, idx) => {
       const bh = 3.2 + (idx % 2) * 2.1;
       const b = makeAnimeMesh(new THREE.BoxGeometry(2.1, bh, 2.1), 0x4e342e);
@@ -141,7 +242,6 @@ function build3DArena(theme) {
       arenaGroup3d.add(b);
     });
   } else {
-    // Колонны Моста Святого Ангела в Риме
     [-6.2, 6.2].forEach(cx => {
       const col = makeAnimeMesh(new THREE.CylinderGeometry(0.42, 0.5, 4.8, 16), 0x3949ab);
       col.position.set(cx, 2.4, -5.5);
@@ -151,7 +251,6 @@ function build3DArena(theme) {
     });
   }
 
-  // Парящие 3D-блоки энергии «ゴ»
   for (let m = 0; m < 6; m++) {
     const glyph = makeAnimeMesh(new THREE.BoxGeometry(0.35, 0.35, 0.12), 0xe040fb, { noShadow: true });
     glyph.position.set((m - 2.5) * 2.6, 3.8 + (m % 2), -6.5);
@@ -159,14 +258,58 @@ function build3DArena(theme) {
     arenaGroup3d.add(glyph);
   }
 }
+
+function spawn3DSkillEffect(fxType, srcUnit, dstUnit, colorHex) {
+  if (!fxGroup3d || !srcUnit || !dstUnit || !srcUnit.mesh3d || !dstUnit.mesh3d) return;
+  const sPos = srcUnit.mesh3d.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+  const dPos = dstUnit.mesh3d.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+  const col = new THREE.Color(colorHex || '#ffd700');
+
+  if (fxType === 'explosion') {
+    const orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.35, 18, 18),
+      new THREE.MeshBasicMaterial({ color: 0xff3d00, transparent: true, opacity: 0.9 })
+    );
+    orb.position.copy(dPos);
+    orb.userData = { type: 'explode', life: 26, maxLife: 26 };
+    fxGroup3d.add(orb);
+  } else if (fxType === 'emerald' || fxType === 'timestop' || fxType === 'beam') {
+    const count = fxType === 'beam' ? 1 : 8;
+    for (let i = 0; i < count; i++) {
+      const geo = fxType === 'beam'
+        ? new THREE.CylinderGeometry(0.18, 0.18, sPos.distanceTo(dPos), 12)
+        : new THREE.OctahedronGeometry(0.16, 0);
+      const proj = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col }));
+      if (fxType === 'beam') {
+        proj.position.copy(sPos).lerp(dPos, 0.5);
+        proj.lookAt(dPos);
+        proj.rotateX(Math.PI / 2);
+        proj.userData = { type: 'beam', life: 22, maxLife: 22 };
+      } else {
+        proj.position.copy(sPos).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6));
+        proj.userData = { type: 'proj', start: proj.position.clone(), end: dPos.clone(), delay: i * 2, life: 24, maxLife: 24 };
+      }
+      fxGroup3d.add(proj);
+    }
+  }
+
+  // Ударное 3D-кольцо и искры на цели при любом попадании
+  const wave = new THREE.Mesh(
+    new THREE.RingGeometry(0.2, 0.45, 24),
+    new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+  );
+  wave.position.copy(dPos);
+  wave.lookAt(camera3d.position);
+  wave.userData = { type: 'ring', life: 20, maxLife: 20 };
+  fxGroup3d.add(wave);
+}
+
 function build3DHumanCharacter(hero) {
   const charRoot = new THREE.Group();
   const mainHex = hero.color || '#651fff';
-  const standHex = hero.standColor || '#e040fb';
   const skinHex = (hero.id === 'pucci' || hero.id === 'avdol') ? 0x6d4c41 : 0xffd8be;
   const pantsHex = hero.id === 'dio' ? 0xfbc02d : (hero.id === 'giorno' ? 0xec407a : (hero.id === 'bruno' ? 0xeceff1 : (hero.id === 'kakyoin' ? 0x008e46 : 0x14112b)));
 
-  // 1. Ноги в фирменной стойке JoJo (бедро + голень + ботинок)
   const buildLeg = (side) => {
     const legGrp = new THREE.Group();
     const thigh = makeAnimeMesh(new THREE.CylinderGeometry(0.15, 0.12, 0.48, 12), pantsHex);
@@ -182,7 +325,6 @@ function build3DHumanCharacter(hero) {
   };
   charRoot.add(buildLeg(-1), buildLeg(1));
 
-  // 2. Таз и золотой ремень с пряжкой
   const pelvis = makeAnimeMesh(new THREE.CylinderGeometry(0.27, 0.24, 0.22, 14), pantsHex);
   pelvis.position.y = 0.98;
   const belt = makeAnimeMesh(new THREE.CylinderGeometry(0.285, 0.285, 0.09, 14), 0xffd700);
@@ -191,15 +333,15 @@ function build3DHumanCharacter(hero) {
   buckle.position.set(0, 1.07, 0.28);
   charRoot.add(pelvis, belt, buckle);
 
-  // 3. Атлетический V-образный торс
   const torsoGrp = new THREE.Group();
   torsoGrp.position.y = 1.12;
-  const chest = makeAnimeMesh(new THREE.CylinderGeometry(0.41, 0.26, 0.76, 16), mainHex);
+  const torsoTex = getHeroTorsoTexture(hero);
+  const chest = makeAnimeMesh(new THREE.CylinderGeometry(0.41, 0.26, 0.76, 18), mainHex, { map: torsoTex });
   chest.position.y = 0.38;
   chest.scale.set(1.08, 1, 0.78);
+  chest.rotation.y = -Math.PI / 2;
   torsoGrp.add(chest);
 
-  // Индивидуальные детали костюма на груди
   if (hero.id === 'jotaro') {
     const chain = makeAnimeMesh(new THREE.TorusGeometry(0.16, 0.025, 8, 16, Math.PI), 0xffd700);
     chain.position.set(0.08, 0.62, 0.31); chain.rotation.z = Math.PI + 0.3;
@@ -208,12 +350,6 @@ function build3DHumanCharacter(hero) {
     const heart = makeAnimeMesh(new THREE.SphereGeometry(0.09, 10, 10), 0x00e676);
     heart.position.set(0, 0.56, 0.32);
     torsoGrp.add(heart);
-  } else if (hero.id === 'giorno') {
-    const chestSkin = makeAnimeMesh(new THREE.SphereGeometry(0.14, 12, 12), skinHex);
-    chestSkin.position.set(0, 0.48, 0.26);
-    const brooch = makeAnimeMesh(new THREE.SphereGeometry(0.06, 8, 8), 0x1565c0);
-    brooch.position.set(-0.22, 0.62, 0.28);
-    torsoGrp.add(chestSkin, brooch);
   } else if (hero.id === 'pucci') {
     const crossV = makeAnimeMesh(new THREE.BoxGeometry(0.05, 0.34, 0.05), 0xffd700);
     crossV.position.set(0, 0.46, 0.32);
@@ -222,7 +358,6 @@ function build3DHumanCharacter(hero) {
     torsoGrp.add(crossV, crossH);
   }
 
-  // 4. Руки с наплечниками, предплечьями и кулаками в боевой стойке
   const buildArm = (side) => {
     const armGrp = new THREE.Group();
     armGrp.position.set(side * 0.46, 0.68, 0);
@@ -243,7 +378,6 @@ function build3DHumanCharacter(hero) {
   const rightArm = buildArm(1);
   torsoGrp.add(leftArm, rightArm);
 
-  // 5. Развевающийся плащ / полы пиджака
   let capeMesh = null;
   if (['jotaro', 'dio', 'giorno', 'bruno', 'gyro', 'valentine', 'pucci', 'avdol'].includes(hero.id)) {
     capeMesh = makeAnimeMesh(new THREE.BoxGeometry(0.82, 1.32, 0.07), mainHex);
@@ -252,45 +386,25 @@ function build3DHumanCharacter(hero) {
     torsoGrp.add(capeMesh);
   }
 
-  // 6. Шея и точеная аниме-голова с глазами, бровями и носом
   const neck = makeAnimeMesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 12), skinHex);
   neck.position.y = 0.82;
 
   const headGrp = new THREE.Group();
   headGrp.position.y = 1.08;
 
-  const cranium = makeAnimeMesh(new THREE.SphereGeometry(0.30, 20, 20), skinHex);
+  // 3D-голова с нарисованной текстурой лица Араки!
+  const faceTex = getHeroFaceTexture(hero);
+  const cranium = makeAnimeMesh(new THREE.SphereGeometry(0.31, 24, 24), skinHex, { map: faceTex });
   cranium.scale.set(0.92, 1.08, 0.96);
-  const jaw = makeAnimeMesh(new THREE.ConeGeometry(0.24, 0.26, 14), skinHex);
-  jaw.rotation.x = Math.PI; jaw.position.set(0, -0.16, 0.04);
-  headGrp.add(cranium, jaw);
-
-  // Аниме-глаза (белок + цветная радужка + блик + нахмуренные брови)
-  [-0.105, 0.105].forEach((ex, idx) => {
-    const dir = idx === 0 ? -1 : 1;
-    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    sclera.scale.set(1.2, 0.78, 0.5); sclera.position.set(ex, 0.02, 0.27);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), new THREE.MeshBasicMaterial({ color: standHex }));
-    iris.position.set(ex, 0.02, 0.295);
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    glint.position.set(ex - 0.012, 0.032, 0.325);
-    const brow = makeAnimeMesh(new THREE.BoxGeometry(0.11, 0.025, 0.03), 0x090418, { noOutline: true });
-    brow.position.set(ex, 0.075, 0.285); brow.rotation.z = dir * -0.22;
-    headGrp.add(sclera, iris, glint, brow);
-  });
-
-  // Нос и волевой рот
-  const nose = makeAnimeMesh(new THREE.ConeGeometry(0.03, 0.09, 6), skinHex, { noOutline: true });
-  nose.rotation.x = 0.45; nose.position.set(0, -0.03, 0.30);
-  const mouth = makeAnimeMesh(new THREE.BoxGeometry(0.10, 0.018, 0.02), 0x8d493a, { noOutline: true });
-  mouth.position.set(0, -0.12, 0.275);
-  headGrp.add(nose, mouth);
+  cranium.rotation.y = -Math.PI / 2;
+  headGrp.add(cranium);
 
   torsoGrp.add(neck, headGrp);
   charRoot.add(torsoGrp);
   charRoot.userData = { torsoGrp, headGrp, leftArm, rightArm, capeMesh };
   return charRoot;
 }
+
 function attach3DHairAndStand(charRoot, hero, isEnemy) {
   const headGrp = charRoot.userData.headGrp;
   const goldHex = 0xffd700;
@@ -304,8 +418,9 @@ function attach3DHairAndStand(charRoot, hero, isEnemy) {
   else if (['joseph', 'gyro'].includes(hero.id)) hairHex = 0x5d4037;
 
   if (headGrp) {
-    const cap = makeAnimeMesh(new THREE.SphereGeometry(0.325, 18, 18), hairHex);
-    cap.position.set(0, 0.08, -0.03);
+    const cap = makeAnimeMesh(new THREE.SphereGeometry(0.33, 18, 18, 0, Math.PI * 2, 0, Math.PI * 0.58), hairHex);
+    cap.position.set(0, 0.04, -0.02);
+    cap.rotation.x = -0.18;
     headGrp.add(cap);
 
     if (hero.id === 'jotaro') {
@@ -355,7 +470,6 @@ function attach3DHairAndStand(charRoot, hero, isEnemy) {
     }
   }
 
-  // Объёмный мускулистый 3D-Стенд с наплечниками, шлемом и шквалом ударных кулаков!
   const standRoot = new THREE.Group();
   const stHex = hero.standColor || '#e040fb';
   const stTorso = makeAnimeMesh(new THREE.CylinderGeometry(0.48, 0.27, 1.05, 16), stHex, { transparent: true, opacity: 0.88 });
@@ -367,21 +481,18 @@ function attach3DHairAndStand(charRoot, hero, isEnemy) {
   const stHead = makeAnimeMesh(new THREE.SphereGeometry(0.30, 18, 18), stHex, { transparent: true, opacity: 0.92 });
   stHead.position.y = 2.42;
 
-  // Светящиеся глаза стенда
   [-0.10, 0.10].forEach(sx => {
     const se = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     se.position.set(sx, 2.44, 0.27);
     standRoot.add(se);
   });
 
-  // Массивные наплечники стенда
   [-0.56, 0.56].forEach(px => {
     const pad = makeAnimeMesh(new THREE.SphereGeometry(0.24, 12, 12), goldHex, { transparent: true, opacity: 0.92 });
     pad.position.set(px, 2.02, 0);
     standRoot.add(pad);
   });
 
-  // Уникальные детали шлемов стендов
   if (hero.id === 'kira') {
     [-0.14, 0.14].forEach(ex => {
       const catEar = makeAnimeMesh(new THREE.ConeGeometry(0.09, 0.26, 6), stHex);
@@ -400,7 +511,6 @@ function attach3DHairAndStand(charRoot, hero, isEnemy) {
     standRoot.add(rapier);
   }
 
-  // Шквал летящих 3D-кулаков стенда (активируется в атаке!)
   const barrageGroup = new THREE.Group();
   for (let b = 0; b < 6; b++) {
     const fist = makeAnimeMesh(new THREE.SphereGeometry(0.16, 10, 10), b % 2 === 0 ? stHex : goldHex, { transparent: true, opacity: 0.9 });
@@ -417,6 +527,7 @@ function attach3DHairAndStand(charRoot, hero, isEnemy) {
   charRoot.userData.standRoot = standRoot;
   charRoot.userData.barrageGroup = barrageGroup;
 }
+
 function create3DFighterMesh(hero, isEnemy) {
   const root = new THREE.Group();
 
@@ -481,7 +592,6 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
     camera3d.updateProjectionMatrix();
   }
 
-  // Анимация парящих 3D-иероглифов на арене
   if (arenaGroup3d) {
     arenaGroup3d.children.forEach(c => {
       if (c.userData && c.userData.isGlyph) {
@@ -491,13 +601,37 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
     });
   }
 
-  // Кинематографичный наезд камеры при атаке!
+  // Анимация 3D-снарядов, лучей и взрывов
+  if (fxGroup3d) {
+    for (let i = fxGroup3d.children.length - 1; i >= 0; i--) {
+      const fx = fxGroup3d.children.at(i);
+      const d = fx.userData;
+      if (d.delay && d.delay > 0) { d.delay--; fx.visible = false; continue; }
+      fx.visible = true;
+      d.life--;
+      const p = 1 - (d.life / d.maxLife);
+      if (d.type === 'proj') {
+        fx.position.lerpVectors(d.start, d.end, p);
+        fx.rotation.x += 0.3; fx.rotation.y += 0.3;
+      } else if (d.type === 'explode') {
+        fx.scale.setScalar(1 + p * 4.5);
+        fx.material.opacity = 1 - p;
+      } else if (d.type === 'ring') {
+        fx.scale.setScalar(1 + p * 3.8);
+        fx.material.opacity = 1 - p;
+      } else if (d.type === 'beam') {
+        fx.scale.set(1 - p * 0.6, 1, 1 - p * 0.6);
+      }
+      if (d.life <= 0) fxGroup3d.remove(fx);
+    }
+  }
+
   let targetCamX = Math.sin(tick * 0.012) * 0.45;
   let targetCamZ = 12.2;
   let targetLookX = 0;
   if (battle.busy && battle.active && battle.active.mesh3d) {
     targetCamX = battle.active.mesh3d.position.x * 0.35;
-    targetCamZ = 10.6;
+    targetCamZ = 10.4;
     targetLookX = battle.active.mesh3d.position.x * 0.25;
   }
   camera3d.position.x += (targetCamX - camera3d.position.x) * 0.1;
@@ -511,20 +645,21 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
       if (u.hp <= 0) { u.mesh3d.visible = false; return; }
       u.mesh3d.visible = true;
 
-      const lunge = (u.ox || 0) * 0.048;
+      const lunge = (u.ox || 0) * 0.052;
       u.mesh3d.position.x = u.baseX3d + lunge;
 
-      // Живая скелетная анимация дыхания, плаща и рук
       const ud = u.mesh3d.userData;
       if (ud.torsoGrp) {
         ud.torsoGrp.position.y = 1.12 + Math.sin(tick * 0.09 + idx) * 0.035;
-        ud.torsoGrp.rotation.z = Math.sin(tick * 0.05 + idx) * 0.04;
+        ud.torsoGrp.rotation.y = u.standFx > 0 ? 0.35 : Math.sin(tick * 0.05 + idx) * 0.06;
+      }
+      if (ud.rightArm) {
+        ud.rightArm.rotation.x = u.standFx > 0 ? -1.45 : -0.45 + Math.sin(tick * 0.1 + idx) * 0.08;
       }
       if (ud.capeMesh) {
-        ud.capeMesh.rotation.x = 0.24 + Math.sin(tick * 0.14 + idx) * 0.09;
+        ud.capeMesh.rotation.x = 0.24 + Math.sin(tick * 0.14 + idx) * 0.1;
       }
 
-      // 3D-Стенд и шквал кулаков
       const st = ud.standRoot;
       const bar = ud.barrageGroup;
       if (st) {
@@ -542,7 +677,6 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
         }
       }
 
-      // 3D-кольцо цели
       const ring = ud.selRing;
       if (ring) {
         const isTarget = isEnemy && alive.at(Math.min(battle.targetIdx, alive.length - 1)) === u;
@@ -550,7 +684,6 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
         ring.material.color.setHex(battle.active === u ? 0xffd700 : 0xff1744);
       }
 
-      // Проекция 3D-координат головы в 2D-экран для полоски HP
       const headVec = new THREE.Vector3(u.mesh3d.position.x, 2.85, u.mesh3d.position.z);
       headVec.project(camera3d);
       u.drawX = (headVec.x * 0.5 + 0.5) * canvasW;
@@ -563,3 +696,4 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
 
   renderer3d.render(scene3d, camera3d);
 }
+

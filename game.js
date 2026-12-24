@@ -534,10 +534,6 @@ function toggleSquad(id) {
   else if (state.squad.length < 4) state.squad.push(id);
   playSfx('click'); saveGame(); openHeroDetail(id);
 }
-    u.ox = 0; battle.active = null; battle.busy = false; battle.aiTimer = 0;
-    checkBattleState();
-  }, 450 / battleSpeed);
-}
 
 function checkBattleState() {
   const aliveEnemies = battle.enemies.filter(e => e.hp > 0);

@@ -1,5 +1,6 @@
 let scene3d = null, camera3d = null, renderer3d = null, arenaGroup3d = null, unitsGroup3d = null, fxGroup3d = null;
 let dirLight3d = null, toonGradTex = null;
+let pedRenderer = null, pedScene = null, pedCamera = null, pedModel = null, pedRaf = null, pedRotY = 0.35;
 const FACE_TEX_CACHE = {}, TORSO_TEX_CACHE = {};
 
 function getToonGradient() {
@@ -19,7 +20,6 @@ function getHeroFaceTexture(hero) {
   ctx.fillStyle = isDark ? '#795548' : '#ffd8be';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Тени на скулах и штриховка Араки
   ctx.strokeStyle = isDark ? '#4e342e' : '#c98a6b';
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -29,7 +29,6 @@ function getHeroFaceTexture(hero) {
   ctx.moveTo(172, 148); ctx.lineTo(156, 164);
   ctx.stroke();
 
-  // Большие выразительные аниме-глаза
   const drawEye = (cx) => {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.ellipse(cx, 122, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
@@ -47,7 +46,6 @@ function getHeroFaceTexture(hero) {
   drawEye(96);
   drawEye(160);
 
-  // Нахмуренные брови, нос и губы
   ctx.strokeStyle = '#070314'; ctx.lineWidth = 6; ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(72, 98); ctx.lineTo(116, 108);
@@ -103,11 +101,10 @@ function getHeroTorsoTexture(hero) {
     ctx.fillStyle = skin;
     ctx.beginPath(); ctx.arc(128, 95, 28, 0, Math.PI * 2); ctx.fill();
   } else {
-    // Складки пиджака и золотые пуговицы
     ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(128, 10); ctx.lineTo(128, 250); ctx.stroke();
     ctx.fillStyle = '#ffd700';
-    [70, 125, 180].forEach(py => { ctx.beginPath(); ctx.arc(128, py, 6, 0, Math.PI * 2); ctx.fill(); });
+    Array.of(70, 125, 180).forEach(py => { ctx.beginPath(); ctx.arc(128, py, 6, 0, Math.PI * 2); ctx.fill(); });
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -157,11 +154,12 @@ function init3DEngine() {
   renderer3d.setSize(w, h);
 
   scene3d = new THREE.Scene();
+  // Фирменный изометрический ракурс камеры 3/4 как в TMNT Legends
   camera3d = new THREE.PerspectiveCamera(40, w / h, 0.1, 140);
-  camera3d.position.set(0, 5.2, 12.2);
-  camera3d.lookAt(0, 1.4, 0);
+  camera3d.position.set(-2.4, 5.7, 11.6);
+  camera3d.lookAt(0.2, 1.35, 0);
 
-  scene3d.add(new THREE.AmbientLight(0xffffff, 0.78));
+  scene3d.add(new THREE.AmbientLight(0xffffff, 0.8));
 
   dirLight3d = new THREE.DirectionalLight(0xffe082, 1.35);
   dirLight3d.position.set(6, 14, 9);
@@ -191,34 +189,29 @@ function build3DArena(theme) {
   const accentColor = isCairo ? 0xff5252 : (isMorioh ? 0xffee58 : 0x00e5ff);
 
   scene3d.background = new THREE.Color(skyColor);
-  scene3d.fog = new THREE.FogExp2(skyColor, 0.028);
+  scene3d.fog = new THREE.FogExp2(skyColor, 0.026);
   dirLight3d.color.setHex(isCairo ? 0xff8a65 : (isMorioh ? 0xfff59d : 0x80d8ff));
 
-  const floor = makeAnimeMesh(new THREE.CylinderGeometry(11.5, 12, 0.7, 40), floorColor, { noOutline: true });
+  const floor = makeAnimeMesh(new THREE.CylinderGeometry(12, 12.5, 0.7, 40), floorColor, { noOutline: true });
   floor.position.y = -0.35;
   arenaGroup3d.add(floor);
 
-  const trim = makeAnimeMesh(new THREE.TorusGeometry(11.5, 0.14, 10, 48), 0xffd700, { noOutline: true });
+  const trim = makeAnimeMesh(new THREE.TorusGeometry(12, 0.16, 10, 48), 0xffd700, { noOutline: true });
   trim.rotation.x = Math.PI / 2;
   arenaGroup3d.add(trim);
 
   const ring1 = new THREE.Mesh(
-    new THREE.RingGeometry(4.1, 4.35, 48),
+    new THREE.RingGeometry(4.3, 4.55, 48),
     new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide })
   );
   ring1.rotation.x = -Math.PI / 2; ring1.position.y = 0.02;
-  const ring2 = new THREE.Mesh(
-    new THREE.RingGeometry(2.1, 2.25, 36),
-    new THREE.MeshBasicMaterial({ color: 0xffd700, side: THREE.DoubleSide })
-  );
-  ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.02;
-  arenaGroup3d.add(ring1, ring2);
+  arenaGroup3d.add(ring1);
 
   const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(2.6, 24, 24),
+    new THREE.SphereGeometry(2.7, 24, 24),
     new THREE.MeshBasicMaterial({ color: isCairo ? 0xff1744 : (isMorioh ? 0xffffff : 0xe0f7fa) })
   );
-  moon.position.set(0, 5.6, -18);
+  moon.position.set(1.5, 5.8, -18);
   arenaGroup3d.add(moon);
 
   if (isCairo) {
@@ -227,22 +220,15 @@ function build3DArena(theme) {
     const p2 = makeAnimeMesh(new THREE.ConeGeometry(4.6, 5.6, 4), 0x520d21);
     p2.position.set(6.5, 2.8, -13); p2.rotation.y = 0.25;
     arenaGroup3d.add(p1, p2);
-    [-6.2, 6.2].forEach(bx => {
-      const brazier = makeAnimeMesh(new THREE.CylinderGeometry(0.55, 0.38, 2.4, 12), 0xffd700);
-      brazier.position.set(bx, 1.2, -4.5);
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 10), new THREE.MeshBasicMaterial({ color: 0xff3d00 }));
-      flame.position.set(bx, 2.8, -4.5);
-      arenaGroup3d.add(brazier, flame);
-    });
   } else if (isMorioh) {
-    [-7.5, -4.8, 4.8, 7.5].forEach((bx, idx) => {
+    Array.of(-7.5, -4.8, 4.8, 7.5).forEach((bx, idx) => {
       const bh = 3.2 + (idx % 2) * 2.1;
       const b = makeAnimeMesh(new THREE.BoxGeometry(2.1, bh, 2.1), 0x4e342e);
       b.position.set(bx, bh / 2, -10.5);
       arenaGroup3d.add(b);
     });
   } else {
-    [-6.2, 6.2].forEach(cx => {
+    Array.of(-6.2, 6.2).forEach(cx => {
       const col = makeAnimeMesh(new THREE.CylinderGeometry(0.42, 0.5, 4.8, 16), 0x3949ab);
       col.position.set(cx, 2.4, -5.5);
       const cap = makeAnimeMesh(new THREE.BoxGeometry(1.15, 0.35, 1.15), 0xffd700);
@@ -267,18 +253,18 @@ function spawn3DSkillEffect(fxType, srcUnit, dstUnit, colorHex) {
 
   if (fxType === 'explosion') {
     const orb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.35, 18, 18),
-      new THREE.MeshBasicMaterial({ color: 0xff3d00, transparent: true, opacity: 0.9 })
+      new THREE.SphereGeometry(0.38, 18, 18),
+      new THREE.MeshBasicMaterial({ color: 0xff3d00, transparent: true, opacity: 0.92 })
     );
     orb.position.copy(dPos);
     orb.userData = { type: 'explode', life: 26, maxLife: 26 };
     fxGroup3d.add(orb);
   } else if (fxType === 'emerald' || fxType === 'timestop' || fxType === 'beam') {
-    const count = fxType === 'beam' ? 1 : 8;
+    const count = fxType === 'beam' ? 1 : 9;
     for (let i = 0; i < count; i++) {
       const geo = fxType === 'beam'
-        ? new THREE.CylinderGeometry(0.18, 0.18, sPos.distanceTo(dPos), 12)
-        : new THREE.OctahedronGeometry(0.16, 0);
+        ? new THREE.CylinderGeometry(0.20, 0.20, sPos.distanceTo(dPos), 12)
+        : new THREE.OctahedronGeometry(0.17, 0);
       const proj = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col }));
       if (fxType === 'beam') {
         proj.position.copy(sPos).lerp(dPos, 0.5);
@@ -293,9 +279,8 @@ function spawn3DSkillEffect(fxType, srcUnit, dstUnit, colorHex) {
     }
   }
 
-  // Ударное 3D-кольцо и искры на цели при любом попадании
   const wave = new THREE.Mesh(
-    new THREE.RingGeometry(0.2, 0.45, 24),
+    new THREE.RingGeometry(0.22, 0.48, 24),
     new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
   );
   wave.position.copy(dPos);
@@ -303,7 +288,6 @@ function spawn3DSkillEffect(fxType, srcUnit, dstUnit, colorHex) {
   wave.userData = { type: 'ring', life: 20, maxLife: 20 };
   fxGroup3d.add(wave);
 }
-
 function build3DHumanCharacter(hero) {
   const charRoot = new THREE.Group();
   const mainHex = hero.color || '#651fff';
@@ -379,7 +363,7 @@ function build3DHumanCharacter(hero) {
   torsoGrp.add(leftArm, rightArm);
 
   let capeMesh = null;
-  if (['jotaro', 'dio', 'giorno', 'bruno', 'gyro', 'valentine', 'pucci', 'avdol'].includes(hero.id)) {
+  if (Array.of('jotaro', 'dio', 'giorno', 'bruno', 'gyro', 'valentine', 'pucci', 'avdol').includes(hero.id)) {
     capeMesh = makeAnimeMesh(new THREE.BoxGeometry(0.82, 1.32, 0.07), mainHex);
     capeMesh.position.set(0, 0.08, -0.34);
     capeMesh.rotation.x = 0.22;
@@ -392,7 +376,6 @@ function build3DHumanCharacter(hero) {
   const headGrp = new THREE.Group();
   headGrp.position.y = 1.08;
 
-  // 3D-голова с нарисованной текстурой лица Араки!
   const faceTex = getHeroFaceTexture(hero);
   const cranium = makeAnimeMesh(new THREE.SphereGeometry(0.31, 24, 24), skinHex, { map: faceTex });
   cranium.scale.set(0.92, 1.08, 0.96);
@@ -404,18 +387,17 @@ function build3DHumanCharacter(hero) {
   charRoot.userData = { torsoGrp, headGrp, leftArm, rightArm, capeMesh };
   return charRoot;
 }
-
-function attach3DHairAndStand(charRoot, hero, isEnemy) {
+function attach3DHairAndStand(charRoot, hero) {
   const headGrp = charRoot.userData.headGrp;
   const goldHex = 0xffd700;
   let hairHex = 0x140b38;
-  if (['dio', 'giorno', 'kira', 'valentine'].includes(hero.id)) hairHex = 0xffd700;
+  if (Array.of('dio', 'giorno', 'kira', 'valentine').includes(hero.id)) hairHex = 0xffd700;
   else if (hero.id === 'kakyoin') hairHex = 0xd50000;
-  else if (['polnareff', 'fugo', 'pucci', 'weather'].includes(hero.id)) hairHex = 0xeceff1;
+  else if (Array.of('polnareff', 'fugo', 'pucci', 'weather').includes(hero.id)) hairHex = 0xeceff1;
   else if (hero.id === 'diavolo') hairHex = 0xe91e63;
   else if (hero.id === 'mista') hairHex = 0x1565c0;
   else if (hero.id === 'johnny') hairHex = 0x29b6f6;
-  else if (['joseph', 'gyro'].includes(hero.id)) hairHex = 0x5d4037;
+  else if (Array.of('joseph', 'gyro').includes(hero.id)) hairHex = 0x5d4037;
 
   if (headGrp) {
     const cap = makeAnimeMesh(new THREE.SphereGeometry(0.33, 18, 18, 0, Math.PI * 2, 0, Math.PI * 0.58), hairHex);
@@ -430,7 +412,7 @@ function attach3DHairAndStand(charRoot, hero, isEnemy) {
       const b2 = makeAnimeMesh(new THREE.BoxGeometry(0.09, 0.09, 0.04), goldHex); b2.position.set(0.06, 0.22, 0.30);
       headGrp.add(visor, b1, b2);
     } else if (hero.id === 'giorno') {
-      [-0.13, 0, 0.13].forEach(rx => {
+      Array.of(-0.13, 0, 0.13).forEach(rx => {
         const roll = makeAnimeMesh(new THREE.TorusGeometry(0.068, 0.032, 8, 14), goldHex);
         roll.position.set(rx, 0.23, 0.26);
         headGrp.add(roll);
@@ -481,26 +463,26 @@ function attach3DHairAndStand(charRoot, hero, isEnemy) {
   const stHead = makeAnimeMesh(new THREE.SphereGeometry(0.30, 18, 18), stHex, { transparent: true, opacity: 0.92 });
   stHead.position.y = 2.42;
 
-  [-0.10, 0.10].forEach(sx => {
+  Array.of(-0.10, 0.10).forEach(sx => {
     const se = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     se.position.set(sx, 2.44, 0.27);
     standRoot.add(se);
   });
 
-  [-0.56, 0.56].forEach(px => {
+  Array.of(-0.56, 0.56).forEach(px => {
     const pad = makeAnimeMesh(new THREE.SphereGeometry(0.24, 12, 12), goldHex, { transparent: true, opacity: 0.92 });
     pad.position.set(px, 2.02, 0);
     standRoot.add(pad);
   });
 
   if (hero.id === 'kira') {
-    [-0.14, 0.14].forEach(ex => {
+    Array.of(-0.14, 0.14).forEach(ex => {
       const catEar = makeAnimeMesh(new THREE.ConeGeometry(0.09, 0.26, 6), stHex);
       catEar.position.set(ex, 2.75, 0);
       standRoot.add(catEar);
     });
   } else if (hero.id === 'valentine') {
-    [-0.12, 0.12].forEach(ex => {
+    Array.of(-0.12, 0.12).forEach(ex => {
       const bunnyEar = makeAnimeMesh(new THREE.CylinderGeometry(0.06, 0.07, 0.52, 10), 0x80d8ff);
       bunnyEar.position.set(ex, 2.86, 0);
       standRoot.add(bunnyEar);
@@ -541,28 +523,35 @@ function create3DFighterMesh(hero, isEnemy) {
     const e1 = makeAnimeMesh(new THREE.ConeGeometry(0.11, 0.34, 6), 0x1b1b1b); e1.position.set(-0.20, 1.24, 0.32);
     const e2 = makeAnimeMesh(new THREE.ConeGeometry(0.11, 0.34, 6), 0x1b1b1b); e2.position.set(0.20, 1.24, 0.32);
     root.add(body, belly, head, e1, e2);
-    attach3DHairAndStand(root, hero, isEnemy);
+    attach3DHairAndStand(root, hero);
   } else {
     const human = build3DHumanCharacter(hero);
     root.add(human);
     root.userData = Object.assign(root.userData, human.userData);
-    attach3DHairAndStand(root, hero, isEnemy);
+    attach3DHairAndStand(root, hero);
   }
 
+  // Пьедестал под ногами как в TMNT Legends + 3D-кристалл прицела над головой
+  const pod = makeAnimeMesh(new THREE.CylinderGeometry(0.66, 0.76, 0.12, 24), isEnemy ? 0x4a0e22 : 0x1b337a, { noOutline: true });
+  pod.position.y = 0.06;
   const selRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.62, 0.78, 28),
+    new THREE.RingGeometry(0.68, 0.84, 28),
     new THREE.MeshBasicMaterial({ color: isEnemy ? 0xff1744 : 0xffd700, side: THREE.DoubleSide, visible: false })
   );
   selRing.rotation.x = -Math.PI / 2;
-  selRing.position.y = 0.03;
-  root.add(selRing);
+  selRing.position.y = 0.13;
 
+  const targetCrystal = makeAnimeMesh(new THREE.OctahedronGeometry(0.18, 0), isEnemy ? 0xff1744 : 0xffd700);
+  targetCrystal.position.set(0, 3.25, 0);
+  targetCrystal.visible = false;
+
+  root.add(pod, selRing, targetCrystal);
   root.rotation.y = isEnemy ? -Math.PI * 0.42 : Math.PI * 0.42;
   root.userData.selRing = selRing;
+  root.userData.targetCrystal = targetCrystal;
   root.userData.isEnemy = isEnemy;
   return root;
 }
-
 function sync3DBattleUnits(battle) {
   if (!unitsGroup3d || !battle) return;
   while (unitsGroup3d.children.length) unitsGroup3d.remove(unitsGroup3d.children[0]);
@@ -601,7 +590,6 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
     });
   }
 
-  // Анимация 3D-снарядов, лучей и взрывов
   if (fxGroup3d) {
     for (let i = fxGroup3d.children.length - 1; i >= 0; i--) {
       const fx = fxGroup3d.children.at(i);
@@ -626,17 +614,17 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
     }
   }
 
-  let targetCamX = Math.sin(tick * 0.012) * 0.45;
-  let targetCamZ = 12.2;
-  let targetLookX = 0;
+  let targetCamX = -2.4 + Math.sin(tick * 0.012) * 0.45;
+  let targetCamZ = 11.6;
+  let targetLookX = 0.2;
   if (battle.busy && battle.active && battle.active.mesh3d) {
-    targetCamX = battle.active.mesh3d.position.x * 0.35;
-    targetCamZ = 10.4;
+    targetCamX = battle.active.mesh3d.position.x * 0.35 - 1.2;
+    targetCamZ = 10.0;
     targetLookX = battle.active.mesh3d.position.x * 0.25;
   }
   camera3d.position.x += (targetCamX - camera3d.position.x) * 0.1;
   camera3d.position.z += (targetCamZ - camera3d.position.z) * 0.1;
-  camera3d.lookAt(targetLookX, 1.4, 0);
+  camera3d.lookAt(targetLookX, 1.35, 0);
 
   const updateGroup3d = (list, isEnemy) => {
     const alive = list.filter(x => x.hp > 0);
@@ -678,13 +666,19 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
       }
 
       const ring = ud.selRing;
+      const crystal = ud.targetCrystal;
+      const isTarget = isEnemy && alive.at(Math.min(battle.targetIdx, alive.length - 1)) === u;
       if (ring) {
-        const isTarget = isEnemy && alive.at(Math.min(battle.targetIdx, alive.length - 1)) === u;
         ring.visible = isTarget || battle.active === u;
         ring.material.color.setHex(battle.active === u ? 0xffd700 : 0xff1744);
       }
+      if (crystal) {
+        crystal.visible = isTarget || battle.active === u;
+        crystal.rotation.y = tick * 0.08;
+        crystal.position.y = 3.25 + Math.sin(tick * 0.15) * 0.12;
+      }
 
-      const headVec = new THREE.Vector3(u.mesh3d.position.x, 2.85, u.mesh3d.position.z);
+      const headVec = new THREE.Vector3(u.mesh3d.position.x, 2.95, u.mesh3d.position.z);
       headVec.project(camera3d);
       u.drawX = (headVec.x * 0.5 + 0.5) * canvasW;
       u.drawY = (-headVec.y * 0.5 + 0.5) * canvasH + 45;
@@ -697,3 +691,63 @@ function render3DFrame(battle, tick, canvasW, canvasH) {
   renderer3d.render(scene3d, camera3d);
 }
 
+// ИНТЕРАКТИВНЫЙ 3D-ПЬЕДЕСТАЛ ОСМОТРА В МЕНЮ ГЕРОЕВ (КРУТИТЬ ПАЛЬЦЕМ НА 360°)
+function open3DPedestal(hero) {
+  const wrap = document.getElementById('pedestal-3d-wrap');
+  if (!wrap || typeof THREE === 'undefined') return false;
+  close3DPedestal();
+
+  pedRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  pedRenderer.setSize(136, 156);
+  pedRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  wrap.innerHTML = '';
+  wrap.appendChild(pedRenderer.domElement);
+
+  pedScene = new THREE.Scene();
+  pedCamera = new THREE.PerspectiveCamera(38, 136 / 156, 0.1, 30);
+  pedCamera.position.set(0, 2.2, 5.4);
+  pedCamera.lookAt(0, 1.45, 0);
+
+  pedScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  const dLight = new THREE.DirectionalLight(0xffe082, 1.3);
+  dLight.position.set(3, 7, 5);
+  pedScene.add(dLight);
+
+  pedModel = create3DFighterMesh(hero, false);
+  pedRotY = 0.35;
+  pedModel.rotation.y = pedRotY;
+  pedScene.add(pedModel);
+
+  let lastX = 0, dragging = false;
+  pedRenderer.domElement.addEventListener('touchstart', e => {
+    dragging = true;
+    lastX = e.touches.item(0).clientX;
+  });
+  pedRenderer.domElement.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    const cx = e.touches.item(0).clientX;
+    pedRotY += (cx - lastX) * 0.03;
+    lastX = cx;
+  });
+  pedRenderer.domElement.addEventListener('touchend', () => { dragging = false; });
+
+  let pTick = 0;
+  function stepPedestal() {
+    if (!pedRenderer || !pedScene || !pedCamera || !pedModel) return;
+    pTick++;
+    if (!dragging) pedRotY += 0.015;
+    pedModel.rotation.y = pedRotY;
+    const st = pedModel.userData.standRoot;
+    if (st) st.position.y = 0.38 + Math.sin(pTick * 0.1) * 0.12;
+    pedRenderer.render(pedScene, pedCamera);
+    pedRaf = requestAnimationFrame(stepPedestal);
+  }
+  stepPedestal();
+  return true;
+}
+
+function close3DPedestal() {
+  if (pedRaf) { cancelAnimationFrame(pedRaf); pedRaf = null; }
+  if (pedRenderer) { pedRenderer.dispose(); pedRenderer = null; }
+  pedScene = null; pedCamera = null; pedModel = null;
+}

@@ -711,6 +711,9 @@ function executeSkill(u, sk, skIdx) {
     color: u.h.standColor,
     life: 28, maxLife: 28
   });
+    if (battle.has3D && typeof spawn3DSkillEffect === 'function') {
+    spawn3DSkillEffect(sk.fx || 'punch', u, mainTarget, u.h.standColor);
+  }
 
   if (sk.fx === 'timestop') { battle.timeInvert = 48; playSfx('timestop'); }
   else if (sk.fx === 'explosion') { battle.shake = 15; playSfx('explosion'); }

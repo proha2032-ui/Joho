@@ -112,6 +112,11 @@
   </div>
 </div>
 
+<script>
+window.onerror = function(msg, url, line) {
+  alert('Ошибка: ' + msg + ' (строка ' + line + ')');
+};
+</script>  
 <script src="data.js?v=101"></script>
 <script src="game.js?v=101"></script>
 </body>

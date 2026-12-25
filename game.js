@@ -522,7 +522,6 @@ function closeGachaModal() { document.getElementById('gacha-modal').style.displa
   });
   ctx.restore();
   rafId = requestAnimationFrame(battleLoop);
-}
 
 function playStory(lines, cb) {
   storyList = lines.slice(); storyDoneCb = cb;

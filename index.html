@@ -1,129 +1,118 @@
-@import url('https://googleapis.com');
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>JoJo: Stand Legends</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css?v=101">
+</head>
+<body>
+<canvas id="bg-particles"></canvas>
+<input type="file" id="photo-picker" accept="image/*" style="display:none" onchange="onPhotoPicked(event)">
 
-body {
-  margin: 0; padding: 0; height: 100dvh; overflow: hidden;
-  font-family: 'Rubik', 'Segoe UI', Arial, sans-serif;
-  background: radial-gradient(circle at 50% 10%, #301370 0%, #130633 60%, #070214 100%);
-  color: #fff; display: flex; flex-direction: column;
-}
-body.in-battle .top-bar, body.in-battle .bottom-nav { display: none !important; }
-#bg-particles { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+<header class="top-bar" id="main-topbar">
+  <div class="player-box">
+    <div class="lvl-badge" id="ui-lvl">1</div>
+    <div>
+      <div class="plr-title">STAND MASTER</div>
+      <div class="xp-track"><div class="xp-fill" id="ui-xp-bar"></div></div>
+    </div>
+  </div>
+  <div class="res-bar">
+    <div class="res-chip">⚡<span id="ui-energy">60</span></div>
+    <div class="res-chip">🪙<span id="ui-coins">800</span></div>
+    <div class="res-chip">🏹<span id="ui-arrows">20</span></div>
+    <div class="res-chip">🏆<span id="ui-cups">0</span></div>
+  </div>
+</header>
 
-.top-bar {
-  display: flex; justify-content: space-between; align-items: center; gap: 6px;
-  padding: 6px 8px; background: linear-gradient(180deg, #3b198a, #1b0947);
-  border-bottom: 3px solid #000; box-shadow: 0 4px 0 rgba(0,0,0,0.6), inset 0 2px 0 rgba(255,255,255,0.2);
-  z-index: 20; flex-shrink: 0;
-}
-.player-box { display: flex; align-items: center; gap: 6px; background: #0c0321; border: 2px solid #000; border-radius: 10px; padding: 3px 8px 3px 4px; }
-.lvl-badge { width: 26px; height: 26px; background: linear-gradient(180deg, #76ff03, #2e7d32); border: 2px solid #000; border-radius: 7px; color: #000; font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; }
-.plr-title { font-size: 9px; font-weight: 900; color: #ffd700; }
-.xp-track { width: 54px; height: 6px; background: #1e0f45; border: 1.5px solid #000; border-radius: 4px; overflow: hidden; margin-top: 2px; }
-.xp-fill { height: 100%; background: linear-gradient(90deg, #00e676, #76ff03); width: 25%; }
+<main id="view-modes" class="view active"><div class="scroll-area" id="modes-container"></div></main>
+<main id="view-heroes" class="view">
+  <div class="scroll-area">
+    <div class="sec-head"><span>АКТИВНЫЙ ОТРЯД (ДО 4)</span><span id="synergy-tag"></span></div>
+    <div class="squad-bar" id="squad-container"></div>
+    <div class="sec-head"><span>БОЙЦЫ ВСЕЛЕННОЙ JOJO (21)</span></div>
+    <div class="heroes-grid" id="heroes-container"></div>
+  </div>
+</main>
+<main id="view-shop" class="view"><div class="scroll-area" id="shop-container"></div></main>
+<main id="view-quests" class="view"><div class="scroll-area" id="quests-container"></div></main>
+<main id="view-gacha" class="view"><div class="scroll-area" id="gacha-container"></div></main>
+<section id="view-battle" class="battle-view">
+  <div class="battle-top">
+    <button class="btn-mini" onclick="exitBattle()">◀ ВЫХОД</button>
+    <div class="turn-queue" id="turn-queue"></div>
+    <div class="battle-ctrls">
+      <button class="btn-mini" id="btn-auto" onclick="toggleAuto()">AUTO</button>
+      <button class="btn-mini" id="btn-spd" onclick="toggleSpeed()">x1</button>
+      <button class="btn-mini on" id="btn-snd" onclick="toggleSound()">🔊</button>
+    </div>
+  </div>
+  <div class="wave-banner" id="wave-label">ВОЛНА 1/2</div>
+  <div class="arena-wrap" id="arena-wrap">
+    <canvas id="arena-canvas"></canvas>
+    <div class="skill-tip" id="skill-tip"></div>
+  </div>
+  <div class="battle-bottom">
+    <div class="turn-owner" id="turn-owner">ПОДГОТОВКА БОЯ...</div>
+    <div class="skills-grid" id="skills-container"></div>
+  </div>
+</section>
 
-.res-bar { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-.res-chip { background: #0c0321; border: 2px solid #000; border-radius: 8px; padding: 3px 6px; font-size: 11px; font-weight: 900; box-shadow: 0 2px 0 #000; }
+<nav class="bottom-nav" id="main-nav">
+  <button class="nav-item active" onclick="goTab('modes', this)">⚔️<span>РЕЖИМЫ</span></button>
+  <button class="nav-item" onclick="goTab('heroes', this)">👥<span>ГЕРОИ</span></button>
+  <button class="nav-item" onclick="goTab('shop', this)">🧬<span>ЛАВКА</span></button>
+  <button class="nav-item" onclick="goTab('quests', this)">📜<span>МИССИИ</span></button>
+  <button class="nav-item" onclick="goTab('gacha', this)">🎰<span>КАПСУЛЫ</span></button>
+</nav>
 
-.view { flex: 1; display: none; flex-direction: column; overflow: hidden; z-index: 10; }
-.view.active { display: flex; }
-.scroll-area { flex: 1; overflow-y: auto; padding: 10px 10px 74px; }
+<div class="overlay" id="hero-modal">
+  <div class="modal-card wide">
+    <div class="modal-head"><h3 id="hm-title">ГЕРОЙ</h3><button class="btn-mini" onclick="closeHeroModal()">✕</button></div>
+    <div class="hm-hero-row">
+      <canvas id="hm-canvas" width="120" height="140" class="hm-stage"></canvas>
+      <div class="hm-info">
+        <div id="hm-rank" class="hm-rank"></div>
+        <div id="hm-stars" class="hm-stars"></div>
+        <div class="hm-stats" id="hm-stats"></div>
+      </div>
+    </div>
+    <div class="hm-actions" id="hm-actions"></div>
+    <div class="hm-skills" id="hm-skills"></div>
+  </div>
+</div>
 
-.sec-head { font-size: 12px; font-weight: 900; color: #ffd700; text-shadow: 0 2px 0 #000; margin: 2px 0 8px; display: flex; justify-content: space-between; align-items: center; }
-.btn-3d {
-  border: 2.5px solid #000; border-radius: 10px; font-family: 'Rubik', sans-serif; font-weight: 900;
-  font-size: 11px; padding: 9px 12px; cursor: pointer; text-transform: uppercase;
-  box-shadow: 0 4px 0 #000, inset 0 2px 0 rgba(255,255,255,0.45);
-}
-.btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
-.btn-3d:disabled { opacity: 0.45; }
-.btn-3d.green { background: linear-gradient(180deg, #76ff03, #00c853); color: #051b08; }
-.btn-3d.gold { background: linear-gradient(180deg, #ffe082, #ff8f00); color: #000; }
-.btn-3d.purple { background: linear-gradient(180deg, #ea80fc, #aa00ff); color: #fff; }
-.btn-3d.red { background: linear-gradient(180deg, #ff5252, #d50000); color: #fff; }
+<div class="overlay" id="story-modal" onclick="advanceStory()">
+  <div class="manga-panel">
+    <canvas id="story-cvs" width="76" height="92" class="manga-ava"></canvas>
+    <div class="manga-body">
+      <div class="manga-name" id="story-name"></div>
+      <div class="manga-line" id="story-line"></div>
+      <div class="manga-next">НАЖМИ ЧТОБЫ ПРОДОЛЖИТЬ ▶</div>
+    </div>
+  </div>
+</div>
 
-.card-row {
-  background: linear-gradient(135deg, #2d146b, #150738); border: 3px solid #000; border-radius: 14px;
-  padding: 10px; margin-bottom: 9px; display: flex; align-items: center; gap: 10px;
-  box-shadow: 0 5px 0 #000, inset 0 2px 0 rgba(255,255,255,0.2);
-}
-.card-row.locked { opacity: 0.55; filter: grayscale(0.75); }
-.card-ava { background: radial-gradient(circle, #461fa3, #11052b); border: 2px solid #000; border-radius: 10px; flex-shrink: 0; }
-.card-txt { flex: 1; min-width: 0; }
-.card-txt h4 { margin: 0 0 3px; font-size: 13px; text-shadow: 0 2px 0 #000; }
-.card-txt p { margin: 0; font-size: 11px; color: #d1c4e9; line-height: 1.3; }
-.squad-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
-.squad-cell { background: #1c0b47; border: 2.5px solid #000; border-radius: 10px; padding: 6px 4px; text-align: center; min-height: 44px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 3px 0 #000; }
+<div class="overlay" id="gacha-modal">
+  <div class="modal-card wide center">
+    <h2 class="gold-txt">КАПСУЛА РЕКВИЕМА</h2>
+    <canvas id="gacha-cvs" width="260" height="200" class="gacha-stage"></canvas>
+    <div class="loot-box" id="gacha-loot"></div>
+    <button class="btn-3d green" id="gacha-ok" onclick="closeGachaModal()">ЗАБРАТЬ ВСЁ</button>
+  </div>
+</div>
 
-.heroes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.hero-tile { background: linear-gradient(180deg, #2f1570, #130633); border: 3px solid #000; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 0 #000; }
-.hero-tile.locked { filter: grayscale(0.85); opacity: 0.78; }
-.tile-top { position: relative; height: 102px; background: radial-gradient(circle, #4a21a8, #120530); display: flex; align-items: center; justify-content: center; border-bottom: 2.5px solid #000; }
-.tile-top img { width: 100%; height: 100%; object-fit: cover; }
-.tile-lvl { position: absolute; top: 4px; left: 4px; background: #000; color: #ffd700; border: 1.5px solid #ffd700; border-radius: 6px; padding: 1px 5px; font-size: 9px; font-weight: 900; }
-.tile-cls { position: absolute; top: 4px; right: 4px; width: 19px; height: 19px; border-radius: 6px; border: 2px solid #000; font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
-.tile-stars { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 11px; color: #ffd700; text-shadow: 0 1.5px 0 #000; }
-.tile-bot { padding: 5px; background: #0e0426; }
-.tile-name { font-size: 10px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
-.dna-bar { height: 12px; background: #060212; border: 1.5px solid #000; border-radius: 6px; position: relative; overflow: hidden; }
-.dna-fill { height: 100%; background: linear-gradient(90deg, #00e676, #76ff03); }
-.dna-txt { position: absolute; inset: 0; font-size: 8.5px; font-weight: 900; text-align: center; line-height: 9px; text-shadow: 0 1px 1px #000; }
+<div class="overlay" id="msg-modal">
+  <div class="modal-card center">
+    <h2 id="msg-title" class="gold-txt"></h2>
+    <p id="msg-body"></p>
+    <button class="btn-3d green" onclick="closeMsgModal()">ПРОДОЛЖИТЬ</button>
+  </div>
+</div>
 
-.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 60px; background: linear-gradient(180deg, #291163, #11042e); border-top: 3px solid #000; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; z-index: 30; }
-.nav-item { background: #160738; border: 2px solid #000; border-radius: 10px; color: #b39ddb; font-family: 'Rubik', sans-serif; font-size: 15px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 3px 0 #000; }
-.nav-item span { font-size: 8.5px; margin-top: 1px; }
-.nav-item.active { background: linear-gradient(180deg, #ffd700, #ff8f00); color: #000; transform: translateY(-2px); }
-
-/* ЭКРАН БОЯ TMNT LEGENDS (БЕЗ НАЛОЖЕНИЙ!) */
-.battle-view { position: fixed; inset: 0; display: none; flex-direction: column; background: #070214; z-index: 40; }
-.battle-view.active { display: flex; }
-.battle-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 6px 8px; background: #150636; border-bottom: 3px solid #000; flex-shrink: 0; }
-.turn-queue { display: flex; gap: 3px; align-items: center; background: #0a031c; border: 2px solid #000; border-radius: 8px; padding: 3px 5px; overflow: hidden; }
-.q-chip { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid #000; font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; color: #fff; text-shadow: 0 1px 1px #000; }
-.q-chip.ally { box-shadow: inset 0 0 0 1.5px #76ff03; }
-.q-chip.enemy { box-shadow: inset 0 0 0 1.5px #ff1744; }
-.battle-ctrls { display: flex; gap: 4px; }
-.btn-mini { background: #2d146b; border: 2px solid #000; border-radius: 8px; color: #fff; font-weight: 900; font-size: 10px; padding: 5px 8px; box-shadow: 0 2px 0 #000; }
-.btn-mini.on { background: linear-gradient(180deg, #ffd700, #ff8f00); color: #000; }
-
-.wave-banner { text-align: center; font-size: 10px; font-weight: 900; color: #ffd700; background: rgba(0,0,0,0.65); padding: 2px 0; border-bottom: 1.5px solid #000; flex-shrink: 0; }
-.arena-wrap { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; }
-#arena-canvas { width: 100%; height: 100%; display: block; }
-.skill-tip { position: absolute; bottom: 8px; left: 8px; right: 8px; background: rgba(15, 6, 41, 0.96); border: 2.5px solid #ffd700; border-radius: 10px; padding: 8px; font-size: 11px; display: none; z-index: 15; }
-
-.battle-bottom { background: linear-gradient(180deg, #27105e, #10042b); border-top: 3px solid #000; padding: 6px 8px 12px; flex-shrink: 0; }
-.turn-owner { font-size: 11px; font-weight: 900; color: #ffd700; margin-bottom: 5px; text-shadow: 0 1.5px 0 #000; }
-.skills-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.sk-btn { background: linear-gradient(180deg, #3f1d8f, #1c0a47); border: 2.5px solid #000; border-radius: 11px; padding: 5px 3px; color: #fff; position: relative; box-shadow: 0 4px 0 #000, inset 0 2px 0 rgba(255,255,255,0.25); }
-.sk-btn:disabled { opacity: 0.45; }
-.sk-lbl { display: block; font-size: 9px; font-weight: 900; text-align: center; margin-top: 3px; }
-.sk-cd { position: absolute; inset: 0; background: rgba(0,0,0,0.8); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: #ff5252; }
-
-/* МОДАЛЬНЫЕ ОКНА */
-.overlay { position: fixed; inset: 0; background: rgba(6, 2, 18, 0.92); z-index: 60; display: none; align-items: center; justify-content: center; padding: 12px; overflow-y: auto; }
-.modal-card { background: linear-gradient(180deg, #28115e, #120530); border: 3px solid #000; border-radius: 16px; padding: 12px; width: 100%; max-width: 420px; max-height: 92dvh; overflow-y: auto; box-shadow: 0 6px 0 #000, inset 0 2px 0 rgba(255,255,255,0.2); }
-.modal-card.center { text-align: center; }
-.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.modal-head h3 { margin: 0; font-size: 14px; }
-.hm-hero-row { display: flex; gap: 10px; align-items: center; background: #140633; border: 2.5px solid #000; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
-.hm-stage { background: radial-gradient(circle, #461fa3, #0e0426); border: 2px solid #000; border-radius: 10px; flex-shrink: 0; }
-.hm-info { flex: 1; }
-.hm-rank { font-size: 11px; font-weight: 900; }
-.hm-stars { font-size: 14px; color: #ffd700; margin: 2px 0 6px; }
-.hm-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.st-pill { background: #0a031c; border: 1.5px solid #000; border-radius: 7px; padding: 4px; text-align: center; }
-.st-pill span { display: block; font-size: 8px; color: #b39ddb; }
-.st-pill strong { font-size: 12px; color: #76ff03; }
-.hm-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
-.sk-card { background: #140633; border: 2px solid #000; border-radius: 10px; padding: 6px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px; }
-.manga-panel { background: linear-gradient(135deg, #2d146b, #120530); border: 3px solid #ffd700; border-radius: 14px; padding: 12px; display: flex; gap: 10px; align-items: center; max-width: 420px; width: 100%; box-shadow: 0 6px 0 #000; }
-.manga-ava { border: 2px solid #000; border-radius: 10px; background: #0d0424; flex-shrink: 0; }
-.manga-name { font-size: 13px; font-weight: 900; color: #ffd700; margin-bottom: 4px; }
-.manga-line { font-size: 12px; line-height: 1.4; font-style: italic; }
-.manga-next { font-size: 9px; color: #76ff03; font-weight: 900; margin-top: 6px; }
-.gacha-stage { border: 2.5px solid #000; border-radius: 12px; background: #0a031c; margin: 8px auto; display: block; }
-.loot-box { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0; }
-.loot-tile { background: #140633; border: 2px solid #ffd700; border-radius: 10px; padding: 8px; }
-.shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.shop-tile { background: linear-gradient(180deg, #2d146b, #130633); border: 3px solid #000; border-radius: 12px; padding: 8px; text-align: center; box-shadow: 0 4px 0 #000; }
-.gold-txt { color: #ffd700; text-shadow: 0 2px 0 #000; margin: 4px 0; }
+<script src="data.js?v=101"></script>
+<script src="game.js?v=101"></script>
+</body>
+</html>

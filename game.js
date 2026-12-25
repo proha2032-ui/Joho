@@ -479,6 +479,151 @@ function openGacha(p) {
   document.getElementById('gacha-modal').style.display = 'flex';
 }
 function closeGachaModal() { document.getElementById('gacha-modal').style.display = 'none'; }
+function startBattle(stage, isTrial) {
+  sfx('click'); startMusic();
+  document.body.classList.add('in-battle');
+  document.getElementById('view-battle').classList.add('active');
+  const wrap = document.getElementById('arena-wrap'), cvs = document.getElementById('arena-canvas');
+  cvs.width = wrap.clientWidth || window.innerWidth; cvs.height = wrap.clientHeight || (window.innerHeight - 180);
+  const theme = stage.id <= 3 ? 'cairo' : (stage.id === 4 ? 'morioh' : 'rome');
+  battle = { stage, isTrial, theme, wave: 0, allies: new Array(), enemies: new Array(), active: null, targetIdx: 0, fx: new Array(), anims: new Array(), parts: new Array(), shake: 0, inv: 0, busy: false, aiTick: 0 };
+  setupWave();
+  if (rafId) cancelAnimationFrame(rafId);
+  battleLoop();
+}
+
+function setupWave() {
+  const w = battle.stage.waves.at(battle.wave), syn = getSynergy();
+  battle.allies = state.squad.map(id => {
+    const h = HERO_DB.find(x => x.id === id), hs = state.heroes[id], st = getStats(h, hs);
+    const hp = syn ? Math.round(st.hp * syn.hp) : st.hp, atk = syn ? Math.round(st.atk * syn.atk) : st.atk, spd = syn ? st.spd + syn.spd : st.spd;
+    return { side: 'ally', h, hs, hp, maxHp: hp, atk, spd, shield: 0, stun: 0, poison: 0, buff: 0, cd: Array.of(0, 0, 0, 0), gauge: Math.random() * 20, ox: 0, recoil: 0, flash: 0, standFx: 0, x: 90, y: 200 };
+  });
+  battle.enemies = w.map(e => {
+    const h = HERO_DB.find(x => x.id === e.id), st = getStats(h, { lvl: e.lvl, stars: e.stars });
+    return { side: 'enemy', h, hs: { stars: e.stars }, hp: st.hp, maxHp: st.hp, atk: st.atk, spd: st.spd, shield: 0, stun: 0, poison: 0, buff: 0, cd: Array.of(0, 0, 0, 0), gauge: Math.random() * 20, ox: 0, recoil: 0, flash: 0, standFx: 0, x: 260, y: 200 };
+  });
+  battle.targetIdx = 0; battle.active = null; battle.busy = false;
+  document.getElementById('wave-label').textContent = 'ВОЛНА ' + (battle.wave + 1) + '/' + battle.stage.waves.length;
+  updateTurnQueue();
+}
+
+function updateTurnQueue() {
+  const qEl = document.getElementById('turn-queue'); if (!qEl || !battle) return;
+  const alive = battle.allies.concat(battle.enemies).filter(u => u.hp > 0).sort((a, b) => b.gauge - a.gauge).slice(0, 6);
+  qEl.innerHTML = '';
+  alive.forEach(u => {
+    const chip = document.createElement('div'); chip.className = 'q-chip ' + u.side;
+    chip.style.background = u.h.color || '#311b92'; chip.textContent = u.h.name.slice(0, 2).toUpperCase();
+    qEl.appendChild(chip);
+  });
+}
+
+function exitBattle() { stopMusic(); if (rafId) cancelAnimationFrame(rafId); battle = null; document.body.classList.remove('in-battle'); document.getElementById('view-battle').classList.remove('active'); goTab('modes', document.querySelector('.nav-item')); }
+function toggleAuto() { autoMode = !autoMode; document.getElementById('btn-auto').classList.toggle('on', autoMode); }
+function toggleSpeed() { speedMult = speedMult === 1 ? 2 : 1; document.getElementById('btn-spd').textContent = 'x' + speedMult; }
+function toggleSound() { soundEnabled = !soundEnabled; document.getElementById('btn-snd').classList.toggle('on', soundEnabled); if (soundEnabled && battle) startMusic(); else stopMusic(); }
+function renderSkillBar() {
+  const u = battle.active, row = document.getElementById('skills-container'), lbl = document.getElementById('turn-owner');
+  row.innerHTML = '';
+  if (!u || u.side !== 'ally') { lbl.textContent = 'ХОД ПРОТИВНИКА...'; return; }
+  lbl.textContent = 'ХОД: ' + u.h.name.toUpperCase();
+  u.h.skills.forEach((sk, i) => {
+    const locked = u.hs.stars < sk.reqStar, cd = u.cd.at(i) || 0;
+    const btn = document.createElement('button'); btn.className = 'sk-btn'; btn.disabled = locked || cd > 0 || battle.busy;
+    const cvs = document.createElement('canvas'); cvs.width = 38; cvs.height = 38; cvs.style.cssText = 'border-radius:8px;display:block;margin:0 auto';
+    drawSkillBadge(cvs, sk, u.h.standColor);
+    const sp = document.createElement('span'); sp.className = 'sk-lbl'; sp.textContent = locked ? (sk.reqStar + '★') : sk.name.split(' ').at(0);
+    btn.append(cvs, sp);
+    if (cd > 0) btn.innerHTML += '<div class="sk-cd">' + cd + '</div>';
+    btn.onclick = () => { if (!battle.busy && !locked && cd === 0) runSkill(u, sk, i); };
+    row.appendChild(btn);
+  });
+}
+
+function runSkill(u, sk, idx) {
+  battle.busy = true; u.cd.splice(idx, 1, sk.cd); u.standFx = 36;
+  const foes = (u.side === 'ally' ? battle.enemies : battle.allies).filter(x => x.hp > 0);
+  const mates = (u.side === 'ally' ? battle.allies : battle.enemies).filter(x => x.hp > 0);
+  if (!foes.length) { battle.busy = false; return; }
+  const target = foes.at(Math.min(battle.targetIdx, foes.length - 1)) || foes.at(0);
+  u.ox = u.side === 'ally' ? 58 : -58;
+  if (sk.fx === 'timestop') { battle.inv = 42; sfx('time'); } else if (sk.fx === 'explosion') { battle.shake = 16; sfx('boom'); } else { battle.shake = 8; sfx('punch'); }
+  battle.anims.push({ fx: sk.fx || 'punch', sx: u.x, sy: u.y, tx: target.x, ty: target.y, col: u.h.standColor, life: 26, max: 26 });
+  const mult = sk.mult * (1 + ((u.hs.skillLvls && u.hs.skillLvls.at(idx) ? u.hs.skillLvls.at(idx) : 1) - 1) * 0.12) * (1 + u.buff * 0.3);
+  const dealHit = (t, m) => {
+    if (!t || t.hp <= 0) return;
+    let dmg = Math.max(12, Math.round(u.atk * m));
+    const sup = CLASSES[u.h.cls].beats === t.h.cls;
+    if (sup) dmg = Math.round(dmg * 1.25);
+    t.hp = Math.max(0, t.hp - dmg); t.flash = 14; t.recoil = t.side === 'enemy' ? 28 : -28;
+    const ko = t.hp <= 0;
+    for (let p = 0; p < (ko ? 28 : 12); p++) {
+      const a = Math.random() * 6.28, sp = 2 + Math.random() * (ko ? 6 : 4);
+      battle.parts.push({ x: t.x, y: t.y - 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 3, fy: t.y + 24, col: p % 2 === 0 ? '#ffd700' : u.h.standColor, life: 34 });
+    }
+    battle.fx.push({ x: t.x, y: t.y - 24, col: u.h.standColor, txt: '-' + dmg, tag: ko ? 'K.O.!' : (sup ? 'SUPER!' : 'ORA!'), life: 34 });
+  };
+  if (sk.type.includes('aoe') || sk.type === 'ger_ult') foes.forEach(f => dealHit(f, mult)); else dealHit(target, mult);
+  if (sk.type.includes('stun')) target.stun = 1;
+  if (sk.type.includes('heal')) mates.forEach(m => { const hAmt = Math.round(u.maxHp * 0.25); m.hp = Math.min(m.maxHp, m.hp + hAmt); battle.fx.push({ x: m.x, y: m.y - 26, col: '#76ff03', txt: '+' + hAmt, tag: 'HEAL', life: 32 }); });
+  if (sk.type.includes('buff')) mates.forEach(m => { m.buff = 1; });
+  setTimeout(() => {
+    if (!battle) return;
+    try { u.ox = 0; battle.active = null; battle.busy = false; battle.aiTick = 0; updateTurnQueue(); verifyBattleEnd(); }
+    catch (e) { battle.active = null; battle.busy = false; }
+  }, 440 / speedMult);
+}
+
+function verifyBattleEnd() {
+  if (!battle) return;
+  const enAlive = battle.enemies.filter(x => x.hp > 0), alAlive = battle.allies.filter(x => x.hp > 0);
+  if (!alAlive.length) { exitBattle(); openMsg('ПОРАЖЕНИЕ', 'Усиль героев в Лавке ДНК или Капсулах.'); return; }
+  if (!enAlive.length) {
+    if (battle.wave + 1 < battle.stage.waves.length) { battle.wave++; setupWave(); }
+    else {
+      const st = battle.stage; state.coins += st.coins; state.arrows += st.arrows; gainXp(st.xp); state.quests.wins++;
+      if (!battle.isTrial && st.id > state.cleared) state.cleared = st.id;
+      if (st.isTower) state.tower++;
+      if (st.isArena) state.cups += 35;
+      sfx('win'); saveState(); refreshHeader(); exitBattle();
+      const winMsg = () => openMsg('ПОБЕДА!', '+' + st.coins + '🪙 +' + st.arrows + '🏹 +' + st.xp + ' XP' + (st.isArena ? ' +35🏆' : ''));
+      if (st.storyPost) playStory(st.storyPost, winMsg); else winMsg();
+    }
+  }
+}
+
+document.getElementById('arena-canvas').addEventListener('touchstart', e => {
+  if (!battle) return;
+  const r = e.target.getBoundingClientRect(), t = e.touches.item(0);
+  battle.enemies.filter(x => x.hp > 0).forEach((en, idx) => { if (Math.hypot(t.clientX - r.left - en.x, t.clientY - r.top - en.y) < 52) battle.targetIdx = idx; });
+});
+
+function battleLoop() {
+  if (!battle) return; tick += speedMult;
+  if (battle.inv > 0) battle.inv--; if (battle.shake > 0) battle.shake *= 0.85;
+  const cvs = document.getElementById('arena-canvas'), ctx = cvs.getContext('2d'), w = cvs.width, h = cvs.height;
+  ctx.save();
+  if (battle.shake > 0.5) ctx.translate((Math.random() - 0.5) * battle.shake, (Math.random() - 0.5) * battle.shake);
+  drawArena25D(ctx, w, h, tick, battle.inv, battle.theme);
+  const all = battle.allies.concat(battle.enemies).filter(x => x.hp > 0);
+  if (!battle.active && !battle.busy && all.length) {
+    all.forEach(u => { u.gauge += (u.spd / 100) * 1.6 * speedMult; });
+    const ready = all.filter(u => u.gauge >= 100).sort((a, b) => b.gauge - a.gauge).at(0);
+    if (ready) {
+      ready.gauge = 0; ready.cd = ready.cd.map(c => Math.max(0, c - 1)); updateTurnQueue();
+      if (ready.stun > 0) { ready.stun--; battle.fx.push({ x: ready.x, y: ready.y - 34, col: '#ffd700', txt: 'СТАН', tag: 'STUN', life: 28 }); }
+      else { battle.active = ready; renderSkillBar(); }
+    }
+  }
+  if (battle.active && !battle.busy && (battle.active.side === 'enemy' || autoMode)) {
+    battle.aiTick += speedMult;
+    if (battle.aiTick >= 24) {
+      const u = battle.active, avail = Array.of(0, 1, 2, 3).filter(i => u.hs.stars >= u.h.skills.at(i).reqStar && u.cd.at(i) === 0);
+      runSkill(u, u.h.skills.at(avail.at(-1) || 0), avail.at(-1) || 0);
+    }
+  }
+
   const drawSide = (list, enemy) => {
     const alive = list.filter(x => x.hp > 0);
     alive.forEach((u, i) => {

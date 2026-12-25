@@ -692,3 +692,4 @@ function closeMsgModal() { document.getElementById('msg-modal').style.display = 
 loadState();
 refreshHeader();
 renderModes();
+}

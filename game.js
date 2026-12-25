@@ -688,8 +688,8 @@ function advanceStory() {
 }
 function openMsg(t, b) { document.getElementById('msg-title').textContent = t; document.getElementById('msg-body').textContent = b; document.getElementById('msg-modal').style.display = 'flex'; }
 function closeMsgModal() { document.getElementById('msg-modal').style.display = 'none'; }
-
+}
 loadState();
 refreshHeader();
 renderModes();
-}
+
